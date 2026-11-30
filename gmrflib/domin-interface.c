@@ -442,6 +442,28 @@ int GMRFLib_opt_f_intern(int thread_id,
 	return GMRFLib_SUCCESS;
 }
 
+int GMRFLib_opt_f_approx(int thread_id, double *x, GMRFLib_ai_store_tp *ais)
+{
+	/*
+	 * the Gaussian approximation at x, in 'ais', as GMRFLib_opt_f_intern() computes it, but without counting the evaluation or
+	 * letting it change the best point found and the trace
+	 */
+	double fx = 0.0, con = 0.0, *bnew = NULL;
+	GMRFLib_tabulate_Qfunc_tp *tabQfunc = NULL;
+
+	for (int i = 0; i < G.nhyper; i++) {
+		G.hyperparam[i][thread_id][0] = x[i];
+	}
+	GMRFLib_tabulate_Qfunc(thread_id, &tabQfunc, G.graph, G.Qfunc[thread_id], G.Qfunc_arg[thread_id], NULL);
+	GMRFLib_bnew(thread_id, &bnew, &con, G.graph->n, G.b, G.bfunc);
+	GMRFLib_ai_marginal_hyperparam(thread_id, &fx, G.x, bnew, G.c, G.mean, G.d, G.fl, G.loglFunc, G.loglFunc_arg, G.graph,
+				       tabQfunc->Qfunc, tabQfunc->Qfunc_arg, G.constr, G.ai_par, ais, G.preopt, G.d_idx);
+	GMRFLib_free_tabulate_Qfunc(tabQfunc);
+	Free(bnew);
+
+	return GMRFLib_SUCCESS;
+}
+
 int GMRFLib_opt_gradf(double *x, double *gradx, int *ierr)
 {
 	int val = GMRFLib_opt_gradf_intern(x, gradx, NULL, ierr);
