@@ -5172,8 +5172,9 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			 */
 			double n = (double) (mb->f_n[i] / dim);	/* YES! */
 
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * dim * (n - mb->f_rankdef[i])
-								   + (n - mb->f_rankdef[i]) / 2.0 * logdet));
+			// f_rankdef is the total rank deficiency of the dim components (1 each with constr = TRUE)
+			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * dim * (n - mb->f_rankdef[i] / dim)
+								   + (n - mb->f_rankdef[i] / dim) / 2.0 * logdet));
 			if (fail) {
 				val += PENALTY;
 			}
@@ -5232,8 +5233,9 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			 */
 			double n = (double) (mb->f_n[i] / dim);	/* YES! */
 
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * dim * (n - mb->f_rankdef[i])
-								   + (n - mb->f_rankdef[i]) / 2.0 * logdet));
+			// f_rankdef is the total rank deficiency of the dim components (1 each with constr = TRUE)
+			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * dim * (n - mb->f_rankdef[i] / dim)
+								   + (n - mb->f_rankdef[i] / dim) / 2.0 * logdet));
 			val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec);
 
 			Free(theta_vec);
