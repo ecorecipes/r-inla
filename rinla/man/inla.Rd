@@ -210,12 +210,12 @@ list containing at least the following arguments:
 \item{marginals.fixed}{ A list containing the posterior marginal densities
 of the fixed effects of the model.}
 \item{summary.random}{List of matrices
-containing the mean and standard deviation (plus, possibly quantiles and
-cdf) of the the smooth or spatial effects defined through \code{f()}.}
+containing the mean and standard deviation (plus, possibly quantiles) of
+the the smooth or spatial effects defined through \code{f()}.}
 \item{marginals.random}{A list containing the posterior marginal densities
 of the random effects defined through \code{f}.}
 \item{summary.hyperpar}{ A
-matrix containing the mean and sd (plus, possibly quantiles and cdf) of the
+matrix containing the mean and sd (plus, possibly quantiles) of the
 hyperparameters of the model }
 \item{marginals.hyperpar}{ A list containing
 the posterior marginal densities of the hyperparameters of the model.}
@@ -243,7 +243,7 @@ can manually transform a marginal using \code{inla.marginal.transform()} or
 set the argument \code{link} in the \code{control.predictor}-list; see
 \code{?control.predictor} }
 \item{summary.lincomb}{ If \code{lincomb != NULL} a list of matrices containing the mean and sd (plus, possibly
-quantiles and cdf) of all linear combinations defined.  }
+quantiles) of all linear combinations defined.  }
 \item{marginals.lincomb}{ If \code{lincomb != NULL} a list of posterior
 marginals of all linear combinations defined.  }
 \item{selection}{Provide

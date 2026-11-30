@@ -130,14 +130,14 @@
 #' of the fixed effects of the model.}
 
 #' \item{summary.random}{List of matrices
-#' containing the mean and standard deviation (plus, possibly quantiles and
-#' cdf) of the the smooth or spatial effects defined through `f()`.}
+#' containing the mean and standard deviation (plus, possibly quantiles) of
+#' the the smooth or spatial effects defined through `f()`.}
 
 #' \item{marginals.random}{A list containing the posterior marginal densities
 #' of the random effects defined through `f`.}
 
 #' \item{summary.hyperpar}{ A
-#' matrix containing the mean and sd (plus, possibly quantiles and cdf) of the
+#' matrix containing the mean and sd (plus, possibly quantiles) of the
 #' hyperparameters of the model }
 
 #' \item{marginals.hyperpar}{ A list containing
@@ -172,7 +172,7 @@
 
 #' \item{summary.lincomb}{ If `lincomb !=
 #' NULL` a list of matrices containing the mean and sd (plus, possibly
-#' quantiles and cdf) of all linear combinations defined.  }
+#' quantiles) of all linear combinations defined.  }
 
 #' \item{marginals.lincomb}{ If `lincomb != NULL` a list of posterior
 #' marginals of all linear combinations defined.  }
