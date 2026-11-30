@@ -1734,7 +1734,7 @@ double priorfunc_pc_alphaw(double *x, double *parameters)
 		diff = (d0 - D(alpha - h)) / h;
 	}
 
-	ld = log(0.5) + lambda - lambda * d0 + log(ABS(diff)) + log(alpha * INLA_WEIBULL_ALPHA_SCALE);
+	ld = log(0.5) + log(lambda) - lambda * d0 + log(ABS(diff)) + log(alpha * INLA_WEIBULL_ALPHA_SCALE);
 #undef _GAM
 #undef KLD
 #undef D
