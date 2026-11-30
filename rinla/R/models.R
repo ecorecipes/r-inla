@@ -15440,8 +15440,8 @@
                             fixed = FALSE,
                             prior = "pc.dof",
                             param = c(15, 0.5),
-                            to.theta = function(x) log(x - 5),
-                            from.theta = function(x) 5 + exp(x)
+                            to.theta = function(x) log(x - 2),
+                            from.theta = function(x) 2 + exp(x)
                         ),
                         theta2 = list(
                             hyperid = 101002,
