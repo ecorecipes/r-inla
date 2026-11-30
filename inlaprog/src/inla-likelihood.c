@@ -7355,7 +7355,7 @@ int loglikelihood_dgp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 		for (i = 0; i < m; i++) {
 			q = PREDICTOR_INVERSE_LINK(x[i], off);
 			sigma = q * fac;
-			logll[i] = log(F(y, sigma, xi) - F(y - 1.01, sigma, xi));
+			logll[i] = log(F(y, sigma, xi) - F(y - 1.0, sigma, xi));
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
