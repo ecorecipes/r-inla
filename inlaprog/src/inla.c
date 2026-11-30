@@ -3593,7 +3593,7 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 			n_ar = mb->f_n[i] / mb->f_ngroup[i];
 			ldens = priorfunc_mvnorm(zero, param) +
-			    (n_ar - p - mb->f_rankdef[i]) * (-0.5 * log(2 * M_PI) + 0.5 * log(conditional_prec));
+			    (n_ar - p - mb->f_rankdef[i] / mb->f_ngroup[i]) * (-0.5 * log(2 * M_PI) + 0.5 * log(conditional_prec));
 			val += mb->f_nrep[i] * (ldens * (ngroup - grankdef) + normc_g);
 
 			if (_NOT_FIXED(f_fixed[i][0])) {
