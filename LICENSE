@@ -18,3 +18,16 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-----------------------------------------------------------------------
+
+Third-party code. Some files are not covered by the license above, but
+by their own licenses, stated in the files (see also
+rinla/inst/COPYRIGHTS):
+
+* gmrflib/bfgs3.c, gmrflib/bfgs3.h, gmrflib/bfgs4.c, gmrflib/bfgs4.h:
+  modified copies of the GNU Scientific Library's multimin code
+  (vector_bfgs2.c, linear_minimize.c, linear_wrapper.c), Copyright (C)
+  2007 Brian Gough, GNU General Public License version 3 or later.
+* gmrflib/integrator.c: Steven G. Johnson's cubature code, GNU General
+  Public License version 2 or later.
