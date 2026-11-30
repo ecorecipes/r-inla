@@ -507,7 +507,7 @@ int GMRFLib_print_ccs_matrix(FILE *fp, taucs_ccs_matrix *L)
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 int GMRFLib_compute_reordering_TAUCS(int **remap, GMRFLib_graph_tp *graph, GMRFLib_reorder_tp reorder, GMRFLib_global_node_tp *gn_ptr)
 {
-	int i, j, k, ic, ne, n, ns, nnz, *perm = NULL, *iperm = NULL, limit, free_subgraph, *iperm_new = NULL, simple;
+	int i, j, k, ic, ne, n, ns, nnz, *perm = NULL, *iperm = NULL, limit, free_subgraph, *iperm_new = NULL, simple, *node_map = NULL;
 	char *fixed = NULL, *p = NULL;
 	taucs_ccs_matrix *Q = NULL;
 	GMRFLib_graph_tp *subgraph = NULL;
@@ -569,7 +569,7 @@ int GMRFLib_compute_reordering_TAUCS(int **remap, GMRFLib_graph_tp *graph, GMRFL
 			fixed[i] = (graph->nnbs[i] >= limit ? 1 : 0);
 		}
 
-		GMRFLib_graph_comp_subgraph(&subgraph, graph, fixed, NULL);
+		GMRFLib_graph_comp_subgraph(&subgraph, graph, fixed, &node_map);
 		free_subgraph = 1;
 	} else {
 		subgraph = graph;
@@ -709,8 +709,9 @@ int GMRFLib_compute_reordering_TAUCS(int **remap, GMRFLib_graph_tp *graph, GMRFL
 		n = graph->n;
 		iperm_new = Malloc(graph->n, int);
 
+		// iperm is old -> new for the subgraph's nodes; node_map maps them to the graph's nodes
 		for (i = 0; i < ns; i++) {
-			iperm_new[iperm[i]] = i;
+			iperm_new[node_map[i]] = iperm[i];
 		}
 
 		/*
@@ -749,6 +750,7 @@ int GMRFLib_compute_reordering_TAUCS(int **remap, GMRFLib_graph_tp *graph, GMRFL
 
 		GMRFLib_graph_free(subgraph);
 		Free(iperm);
+		Free(node_map);
 	}
 
 	Free(fixed);
