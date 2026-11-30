@@ -433,7 +433,7 @@ NULL
     }
     xx <- ff(x)
 
-    fd <- inla.deriv.func(ff)
+    fd <- inla.deriv.func(ff, step.size = h.diff)
     log.dens <- inla.dmarginal(x, marginal, log = FALSE) / abs(fd(x))
 
     ## if decreasing function, then reverse
