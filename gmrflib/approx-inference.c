@@ -787,7 +787,8 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 						      linear_predictor[idx], idx, mode, loglFunc, loglFunc_arg, \
 						      &step_len, &(optpar->stencil), NULL); \
 			} else {					\
-				if (ISINF(ccmin) == 1) {		\
+				if (ISINF(ccmin) && ccmin > 0.0) {	\
+					/* cmin = +Inf: enter adaptive mode. (isinf(-Inf) is 1 on some platforms, -1 on others) */ \
 					/* Enter adaptive mode. Try with increasing step_len until ccoof >0 */ \
 					/* If not successful then fall back to default step_len with cmin=0 */ \
 					while(1) {			\
