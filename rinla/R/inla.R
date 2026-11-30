@@ -803,19 +803,14 @@
             ))
         }
 
-        if (inla.require("MatrixModels")) {
-            gp$model.matrix <- MatrixModels::model.Matrix(
-                                                 new.fix.formula,
-                                                 data = model.frame(new.fix.formula, data.same.len, na.action = inla.na.action),
-                                                 contrasts.arg = contrasts, sparse = TRUE
-                                             )
-        } else {
-            gp$model.matrix <- model.matrix(
-                new.fix.formula,
-                data = model.frame(new.fix.formula, data.same.len, na.action = inla.na.action),
-                contrasts.arg = contrasts
-            )
-        }
+        ## base R's model.matrix() in all cases: MatrixModels::model.Matrix(sparse = TRUE), that is
+        ## Matrix's sparse.model.matrix(), gets numeric-by-factor interactions wrong under contrasts
+        ## with several non-zeros per level (contr.sum, contr.helmert) and crashes R under contr.poly
+        gp$model.matrix <- model.matrix(
+            new.fix.formula,
+            data = model.frame(new.fix.formula, data.same.len, na.action = inla.na.action),
+            contrasts.arg = contrasts
+        )
         ## as NA's in factors are not set to zero in
         ## 'inla.na.action'. Do that here if the strategy is 'inla',
         ## otherwise signal an error.
@@ -2683,7 +2678,9 @@ formals(inla.core) <- formals(inla.core.safe) <- formals(inla)
             if (!(names(data)[k] %in% exclude.names)) {
                 formula <- as.formula(paste("~ -1 + ", names(data)[k]))
                 tmp <- model.matrix(formula, model.frame(formula, data, na.action = na.pass))
-                colnames(tmp) <- paste0(names(data)[k], levels(data[[k]]))
+                ## model.matrix() prefixes the columns of a matrix-valued variable with its
+                ## name, which gives the fixed effects the names <name><level>
+                colnames(tmp) <- levels(data[[k]])
                 data[[k]] <- tmp
             }
         }
