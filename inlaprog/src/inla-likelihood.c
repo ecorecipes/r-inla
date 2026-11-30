@@ -2277,8 +2277,10 @@ int loglikelihood_bgev(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 #define F_BETA(_x, _a, _b) F5_BETA(_x, _a, _b)
 #define p(_x, _a, _b) F_BETA(_x, _a, _b)
 #define p_deriv(_x, _a, _b) f_BETA(_x, _a, _b)
-#define T1_SCALED_M1(_x, _xi) pow( 1.0 + (_xi) * (_x), -1.0 / (_xi) - 1.0)
-#define T1_SCALED(_x, _xi) pow( 1.0 + (_xi) * (_x), -1.0 / (_xi))
+// via log1p(xi * x): pow(1 + xi * x, ...) would amplify the rounding of 1 + xi * x about 1/xi times
+#define LOG_T1_SCALED_M1(_x, _xi) ((-1.0 / (_xi) - 1.0) * log1p((_xi) * (_x)))
+#define T1_SCALED_M1(_x, _xi) exp(LOG_T1_SCALED_M1(_x, _xi))
+#define T1_SCALED(_x, _xi) exp(-log1p((_xi) * (_x)) / (_xi))
 #define T1(_x, _loc, _scale, _xi) T1_SCALED((((_x) - (_loc)) / (_scale)), _xi)
 #define T2_SCALED(_x) exp(-(_x))
 #define T2(_x, _loc, _scale) T2_SCALED((((_x) - (_loc)) / (_scale)))
@@ -2289,7 +2291,7 @@ int loglikelihood_bgev(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 #define h(_x, _loc, _scale) (H(_x, _loc, _scale) * T2(_x, _loc, _scale) / (_scale))
 #define log_h(_x, _loc, _scale) (log_H(_x, _loc, _scale) + log(T2(_x, _loc, _scale)) - log(_scale))
 #define g(_x, _loc, _scale, _xi) (G(_x, _loc, _scale, _xi) * T1_SCALED_M1(((_x) - (_loc))/(_scale), _xi) / (_scale))
-#define log_g(_x, _loc, _scale, _xi) (log_G(_x, _loc, _scale, _xi) + log(T1_SCALED_M1(((_x) - (_loc))/(_scale), _xi)) - log(_scale))
+#define log_g(_x, _loc, _scale, _xi) (log_G(_x, _loc, _scale, _xi) + LOG_T1_SCALED_M1(((_x) - (_loc))/(_scale), _xi) - log(_scale))
 
 	if (0) {
 		double loc = 1.2, scale = 1.5, xi = 0.5, _x;
@@ -2483,6 +2485,8 @@ int loglikelihood_bgev(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 #undef F_BETA
 #undef p
 #undef p_deriv
+#undef LOG_T1_SCALED_M1
+#undef T1_SCALED_M1
 #undef T1_SCALED
 #undef T1
 #undef T2_SCALED
