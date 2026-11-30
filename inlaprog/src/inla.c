@@ -5032,10 +5032,15 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			_SET_GROUP_RHO(2);
 
 			double n = (double) mb->f_n[i];
+			// the rank deficiency is at least that of the rw2d part (the constant and both linear trends, one if cyclic, none
+			// with a zero boundary), which f_rankdef, the number of constraints (sum to zero), undercounts
+			inla_rw2diid_Qfunc_arg_tp *rw2diid_arg = (inla_rw2diid_Qfunc_arg_tp *) mb->f_Qfunc_arg[i];
+			double rankdef_rw2d = (rw2diid_arg->rw2ddef->bvalue == GMRFLib_BVALUE_ZERO ? 0.0 : (rw2diid_arg->rw2ddef->cyclic ? 1.0 : 3.0));
+			double rankdef = DMAX(mb->f_rankdef[i], rankdef_rw2d);
 
 			phi = map_probability(phi_intern, MAP_FORWARD, NULL);
 
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (2.0 * n - mb->f_rankdef[i])
+			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (2.0 * n - rankdef)
 								   + n / 2.0 * (log_precision - LOG_1mp(phi))));
 
 			if (_NOT_FIXED(f_fixed[i][0])) {
