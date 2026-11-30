@@ -381,6 +381,10 @@ int GMRFLib_dcmp_abs_r(const void *a, const void *b)
 double GMRFLib_log_apbex(double a, double b)
 {
 	// evaluate log(a + exp(b))
+	if (ISINF(b) && b < 0.0) {
+		// exp(b) = 0, and the expression below would be -Inf + Inf = NaN
+		return log(a);
+	}
 	return (b + log1p(a / exp(b)));
 }
 

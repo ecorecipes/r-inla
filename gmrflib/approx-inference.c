@@ -7023,12 +7023,19 @@ int GMRFLib_ai_correct_cpodens(double *logdens, double *x, int *n, GMRFLib_ai_pa
 	double mode;
 
 	for (i = j = 0; i < *n; i++) {
-		if (!ISINF(logdens[i])) {
+		if (!ISINF(logdens[i]) && !ISNAN(logdens[i])) {
 			logdens[j] = logdens[i];
+			x[j] = x[i];
 			j++;
 		}
 	}
 	*n = j;
+	if (*n == 0) {
+		// no point is finite: there is no density (below, the search from the right would end at idx = -1 and write
+		// before 'code')
+		Free(code);
+		return GMRFLib_SUCCESS;
+	}
 
 	idx = *n;
 	do {
@@ -7176,7 +7183,7 @@ double GMRFLib_ai_cpopit_integrate(int thread_id, double *cpo, double *pit, int 
 	integral2 = GMRFLib_ddot(np, w, xpi);
 	integral_one = GMRFLib_ddot(np, w, dens);
 
-	if (ISZERO(integral_one)) {
+	if (ISZERO(integral_one) || ISNAN(integral_one) || ISINF(integral_one)) {
 		fail = 1.0;
 		integral = integral2 = 0.0;
 	} else {
