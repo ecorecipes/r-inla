@@ -48,6 +48,13 @@
         return(t61)
     }
 
+    pc.dof.kld <- function(dof) {
+        ## the kld in closed form, for dof < dof.lim (the table in pc.dof.create.spline() is too small for small dof, by
+        ## 11% at dof = 2.5)
+        return(0.5 * log(2.0 * pi) + 0.5 - (dof + 1.0) / 2.0 * (digamma((dof + 1.0) / 2.0) - digamma(dof / 2.0)) -
+            lbeta(dof / 2.0, 0.5) - 0.5 * log(dof - 2.0))
+    }
+
     pc.dof.create.spline <- function() {
         xx <- c(
             2.002478752000,
@@ -20073,17 +20080,11 @@
             }
             idx <- which(dof < dof.lim)
             if (length(idx) > 0) {
-                kld[idx] <- (do.call(func.name.in.env,
-                    args = list(x = dof[idx]),
-                    envir = inla.get.inlaEnv()
-                ))
+                kld[idx] <- pc.dof.kld(dof[idx])
             }
         } else {
             if (all(dof < dof.lim)) {
-                kld <- (do.call(func.name.in.env,
-                    args = list(x = dof),
-                    envir = inla.get.inlaEnv()
-                ))
+                kld <- pc.dof.kld(dof)
             } else {
                 kld <- pc.dof.kld.approx(dof)
             }
@@ -20091,9 +20092,6 @@
         return(sqrt(2.0 * kld))
     }
 
-    if (!exists(func.name.in.env, envir = inla.get.inlaEnv())) {
-        pc.dof.create.spline()
-    }
     if (missing(lambda)) {
         stopifnot(!(missing(u) && missing(alpha)))
         stopifnot(u > 2.0 && (alpha > 0 && alpha < 1))

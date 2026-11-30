@@ -93,32 +93,22 @@ double inla_pcp_dof_kld_approx(double dof)
 	return t61;
 }
 
+double inla_pcp_dof_kld(double dof)
+{
+	// the kld of the unit-variance Student-t with dof > 2 from the standard normal, in closed form:
+	// 1/2 log(2 pi) + 1/2 - (dof+1)/2 (psi((dof+1)/2) - psi(dof/2)) - log B(dof/2, 1/2) - 1/2 log(dof-2)
+	return 0.5 * log(2.0 * M_PI) + 0.5 - (dof + 1.0) / 2.0 * (gsl_sf_psi((dof + 1.0) / 2.0) - gsl_sf_psi(dof / 2.0))
+	    - (gsl_sf_lngamma(dof / 2.0) + gsl_sf_lngamma(0.5) - gsl_sf_lngamma((dof + 1.0) / 2.0)) - 0.5 * log(dof - 2.0);
+}
+
 double inla_pcp_dof_d(double dof)
 {
 	double dof_lim = 9.0, kld;
 
-	static GMRFLib_spline_tp **sspline = NULL;
-
-	if (!sspline) {
-#pragma omp critical (Name_f3f0c987d0742e1573765d7104c8e37045f88482)
-		if (!sspline) {
-			GMRFLib_spline_tp **tmp = Calloc(GMRFLib_CACHE_LEN(), GMRFLib_spline_tp *);
-
-			sspline = tmp;
-		}
-	}
-
-	int idx = 0;
-
-	GMRFLib_CACHE_SET_IDX(idx);
-	if (!sspline[idx]) {
-		sspline[idx] = inla_pcp_dof_create_spline();
-	}
-
-	GMRFLib_spline_tp *spline = sspline[idx];
-
+	// the closed form below dof_lim, and above it the series of inla_pcp_dof_kld_approx(), which avoids its cancellation.
+	// (the table of inla_pcp_dof_create_spline() is too small for small dof, by 11% at dof = 2.5)
 	if (dof < dof_lim) {
-		kld = GMRFLib_spline_eval(dof, spline);
+		kld = inla_pcp_dof_kld(dof);
 	} else {
 		kld = inla_pcp_dof_kld_approx(dof);
 	}
