@@ -1670,11 +1670,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			}
 		}
 
-		sqrt_eigen_values = gsl_vector_alloc((unsigned int) nhyper);
-		for (int i = 0; i < nhyper; i++) {
-			gsl_vector_set(sqrt_eigen_values, (unsigned int) i, sqrt(gsl_vector_get(eigen_values, (unsigned int) i)));
-		}
-
 		if (a_change) {
 			/*
 			 * rebuild the Hessian using the new eigenvalues
@@ -1707,6 +1702,12 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				gsl_eigen_symmv(H, eigen_values, eigen_vectors, work);
 				gsl_eigen_symmv_free(work);
 			}
+		}
+
+		// after a possible new eigen-decomposition above, so that the scales go with the eigenvectors
+		sqrt_eigen_values = gsl_vector_alloc((unsigned int) nhyper);
+		for (int i = 0; i < nhyper; i++) {
+			gsl_vector_set(sqrt_eigen_values, (unsigned int) i, sqrt(gsl_vector_get(eigen_values, (unsigned int) i)));
 		}
 
 		/*
