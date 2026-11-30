@@ -55,7 +55,12 @@
         } else {
             ## use break-points corresponding to the quantiles
             aq <- unique(quantile(x, probs = c(0, ppoints(n - 1), 1)))
-            a <- cut(x, breaks = as.numeric(aq), include.lowest = TRUE)
+            if (length(aq) < 2L) {
+                ## all values are equal: one group (cut() would read a single break as the number of intervals)
+                a <- factor(rep(1L, length(x)))
+            } else {
+                a <- cut(x, breaks = as.numeric(aq), include.lowest = TRUE)
+            }
         }
         ## the rest is then the same
         nlev <- nlevels(a)
