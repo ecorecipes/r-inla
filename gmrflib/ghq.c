@@ -2,74 +2,52 @@
 
 int GMRFLib_ghq__intern(double *x, double *w, int n)
 {
-	int i, its, j, m;
-	double p1, p2, p3, pp, z = 0, z1;
-	double eps = 3.0e-14;				       /* shown to work fine for n < 199 */
-
 	/*
-	 * this function breaks down for n >= 199 
+	 * Gauss-Hermite rule for the kernel exp(-x^2/2)/sqrt(2*pi). The nodes are the zeros of the probabilists' Hermite
+	 * polynomial He_n. They start at the eigenvalues of the Jacobi matrix (Golub and Welsch, 1969) and take two Newton
+	 * steps on the orthonormal recurrence q_0 = 1, q_{k+1}(x) = (x q_k(x) - sqrt(k) q_{k-1}(x)) / sqrt(k+1), with
+	 * q_n'(x) = sqrt(n) q_{n-1}(x). The weights are 1 / (n q_{n-1}(x)^2) and sum to one. Nodes in increasing order.
 	 */
-	GMRFLib_ASSERT(n < 199, GMRFLib_EINVARG);
+	GMRFLib_ASSERT(n > 0 && n < 199, GMRFLib_EINVARG);
 
-	x--;						       /* indices from 1...n */
-	if (w) {
-		w--;					       /* in this routine */
+	gsl_matrix *J = gsl_matrix_calloc(n, n);
+	gsl_vector *eval = gsl_vector_alloc(n);
+	gsl_eigen_symm_workspace *work = gsl_eigen_symm_alloc(n);
+
+	for (int k = 1; k < n; k++) {
+		gsl_matrix_set(J, k, k - 1, sqrt((double) k));
+		gsl_matrix_set(J, k - 1, k, sqrt((double) k));
 	}
+	gsl_eigen_symm(J, eval, work);
+	gsl_sort_vector(eval);
 
-	m = (n + 1) / 2;
-	for (i = 1; i <= m; i++) {
-		switch (i) {
-		case 1:
-		{
-			z = sqrt(2.0 * n + 1.0) - 1.85575 * pow(2.0 * n + 1.0, -0.16667);
-		}
-			break;
-		case 2:
-		{
-			z -= 1.14 * pow((double) n, 0.426) / z;
-		}
-			break;
-		case 3:
-		{
-			z = 1.86 * z - 0.86 * x[1];
-		}
-			break;
-		case 4:
-		{
-			z = 1.91 * z - 0.91 * x[2];
-		}
-			break;
-		default:
-			z = 2.0 * z - x[i - 2];
-		}
-		its = 0;
-		while (1) {
-			its++;
+	for (int i = 0; i < n; i++) {
+		double z = gsl_vector_get(eval, i), q0 = 0.0, q1 = 1.0;
 
-			p1 = 0.7511255444649425;
-			p2 = 0.0;
-			for (j = 1; j <= n; j++) {
-				p3 = p2;
-				p2 = p1;
-				p1 = z * sqrt(2.0 / j) * p2 - sqrt((j - 1.0) / j) * p3;
+		for (int step = 0; step <= 2; step++) {
+			q0 = 0.0;
+			q1 = 1.0;
+			for (int k = 0; k < n; k++) {
+				double q2 = (z * q1 - sqrt((double) k) * q0) / sqrt(k + 1.0);
+
+				q0 = q1;
+				q1 = q2;
 			}
-			pp = sqrt(2.0 * n) * p2;
-			z1 = z;
-			z = z1 - p1 / pp;
-			if (ABS(z - z1) <= eps)
-				break;			       /* converged */
-			GMRFLib_ASSERT(its <= 500, GMRFLib_ESNH);
+			if (step < 2) {
+				z -= q1 / (sqrt((double) n) * q0);
+			}
 		}
-
 		x[i] = z;
-		x[n + 1 - i] = -z;
-
 		if (w) {
-			w[i] = 2.0 / (pp * pp);
-			w[n + 1 - i] = w[i];
+			w[i] = 1.0 / (n * q0 * q0);
 		}
 	}
-	return 0;
+
+	gsl_eigen_symm_free(work);
+	gsl_vector_free(eval);
+	gsl_matrix_free(J);
+
+	return GMRFLib_SUCCESS;
 }
 
 int GMRFLib_ghq_abscissas(double **xp, int n)
@@ -177,15 +155,7 @@ int GMRFLib_ghq(double **xp, double **wp, int n)
 		x = aMalloc(n, double);
 		w = aMalloc(n, double);
 
-		GMRFLib_ghq__intern(x, w, n);
-
-		/*
-		 * the Gauss-Hermite is with kernel exp(-x^2), transform to kernel exp(-x^2/2)/sqrt(2*pi)
-		 */
-		double s = 1.0 / sqrt(2.0 * M_PI);
-
-		GMRFLib_dscale(n, M_SQRT2, x);
-		GMRFLib_dscale(n, M_SQRT2 * s, w);
+		GMRFLib_ghq__intern(x, w, n);	       /* for the kernel exp(-x^2/2)/sqrt(2*pi) */
 
 		/*
 		 * reverse the order so its small to large, and sort the weights along 
