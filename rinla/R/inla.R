@@ -916,6 +916,30 @@
     ## control inla
     cont.inla <- ctrl_update(control.inla)
 
+    ## the sTiles solver (the default) does not support these cases: use TAUCS for them
+    smtp <- cont.compute$smtp
+    if (is.null(smtp) || !(is.character(smtp) && (nchar(smtp) > 0))) {
+        smtp <- inla.getOption("smtp")
+    }
+    if (tolower(smtp) %in% c("stiles", "default")) {
+        vb.enable <- cont.inla$control.vb$enable
+        if (is.character(vb.enable)) {
+            vb.enable <- (inla.mode == "compact")
+        }
+        vb.strategy <- match.arg(tolower(cont.inla$control.vb$strategy), c("mean", "variance"))
+        gcpo.strategy <- match.arg(tolower(cont.compute$control.gcpo$strategy), c("posterior", "prior"))
+        unsupported <- c(
+            if (inla.mode == "classic") "inla.mode = \"classic\"",
+            if (isTRUE(as.logical(vb.enable)) && vb.strategy == "variance") "control.vb = list(strategy = \"variance\")",
+            if (isTRUE(as.logical(cont.compute$control.gcpo$enable)) && gcpo.strategy == "prior") "control.gcpo = list(strategy = \"prior\")"
+        )
+        if (length(unsupported) > 0) {
+            warning(paste0("smtp = \"", smtp, "\" (sTiles) does not support ", paste(unsupported, collapse = " and "),
+                           "; using smtp = \"taucs\""))
+            cont.compute$smtp <- "taucs"
+        }
+    }
+
     ## control predictor section
     cont.predictor <- ctrl_update(control.predictor,
                                   control.compute = cont.compute,
