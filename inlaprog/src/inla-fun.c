@@ -103,7 +103,8 @@ double inla_logcdf_normal_fast(double x)
 	if (ABS(x) < 7.0) {
 		return (log(inla_cdf_normal_fast(x)));
 	} else {
-		if (x > 7.0) {
+		// x >= 7 or x <= -7
+		if (x > 0.0) {
 			return (-0.25 * exp(-0.6266570686577502 * SQR(x)));
 		} else {
 			// return (log(1.0 / 4.0) - 0.6266570686577502 * SQR(x));
