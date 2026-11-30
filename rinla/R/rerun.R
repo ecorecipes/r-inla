@@ -46,7 +46,8 @@
         object$.args$control.inla$tolerance.step <- 1e-10
 
         if (identical(object$.args$control.inla$stencil, inla.set.control.inla.default()$stencil)) {
-            object$.args$control.inla$stencil <- 9
+            ## the inla program supports stencil 5 and 7 only
+            object$.args$control.inla$stencil <- 7
         }
 
         h.def <- inla.set.control.inla.default()$h
