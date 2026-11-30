@@ -5106,7 +5106,13 @@ int loglikelihood_negative_binomial_cen2(int thread_id, int *UNUSED(lcache_idx),
 			double mu = E * lambda;
 			double p = size / (size + mu);
 
-			logll[i] = gsl_cdf_negative_binomial_P((unsigned int) y, p, size);
+			if (int_low < 0 || y < int_low || (int_high >= 0 && y > int_high)) {
+				logll[i] = gsl_cdf_negative_binomial_P((unsigned int) y, p, size);
+			} else {
+				// as for cenpoisson2: the midpoint of the PIT range of a censored observation
+				logll[i] = (int_low > 0 ? gsl_cdf_negative_binomial_P((unsigned int) (int_low - 1), p, size) : 0.0)
+				    + 0.5 * inla_negative_binomial_interval(size, mu, int_low, int_high);
+			}
 		}
 	}
 
