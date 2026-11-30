@@ -577,7 +577,7 @@ param2.matern.orig <-
             if (is.null(prior.tau)) {
                 prior.tau <-
                     sqrt(gamma(nu.nominal) / gamma(alpha.nominal) /
-                        (4 * pi * prior.kappa^(2 * nu.nominal) * prior.variance.nominal))
+                        ((4 * pi)^(d / 2) * prior.kappa^(2 * nu.nominal) * prior.variance.nominal))
             }
 
             if (n.theta > 0) {
