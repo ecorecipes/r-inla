@@ -1402,6 +1402,8 @@ int loglikelihood_gaussianjw(int thread_id, int *UNUSED(lcache_idx), double *RES
 			double chi_sqr = df * var_obs * prec;
 
 			logll[i] += (df2 - 1.0) * log(chi_sqr) - chi_sqr / 2.0;
+			// the Jacobian of v -> chi_sqr = df * v * prec
+			logll[i] += log(df * prec);
 		}
 	} else {
 		GMRFLib_ASSERT(0 == 1, GMRFLib_ESNH);
