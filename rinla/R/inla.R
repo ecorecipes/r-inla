@@ -514,7 +514,7 @@
     if (is.null(inla.mode)) {
         inla.mode <- inla.getOption("inla.mode")
     }
-    inla.mode <- match.arg(inla.mode, c("compact", "classic", "twostage", "experimental"))
+    inla.mode <- match.arg(inla.mode, c("compact", "classic", "experimental"))
     if (inla.mode == "experimental") inla.mode <- "compact"
 
     ## Check all control.* arguments here by formally converting to ctrl_* objects.
@@ -2128,8 +2128,6 @@
 
     if (inla.mode %in% "classic") {
         arg.P <- "-P classic"
-    } else if (inla.mode %in% "twostage") {
-        arg.P <- "-P twostage"
     } else if (inla.mode %in% "compact") {
         arg.P <- "-P compact"
     } else {
