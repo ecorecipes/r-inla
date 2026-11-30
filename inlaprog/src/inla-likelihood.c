@@ -7120,7 +7120,7 @@ int loglikelihood_gammasv(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
 			double a = phi * mu;
 
-			logll[i] = gsl_cdf_gamma_P(yy, a, b);
+			logll[i] = gsl_cdf_gamma_P(yy, a, 1.0 / b);
 		}
 	}
 
