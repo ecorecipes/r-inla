@@ -27,14 +27,14 @@ double GMRFLib_seasonal(int thread_id, int node, int nnode, double *UNUSED(value
 
 		if (diff >= sdef->s) {
 			return 0.0;
-		} else if (imin <= (sdef->s - diff - 1)) {
-			val = (imin + 1.0);
-		} else if ((imin > (sdef->s - diff - 1)) && (imin < (sdef->n - sdef->s))) {
-			val = (double) (sdef->s - diff);
-		} else if (imin >= (sdef->n - sdef->s)) {
-			val = (double) (sdef->n - diff - imin);
 		} else {
-			return 0.0;
+			// the number of windows {i, ..., i+s-1}, 0 <= i <= n-s, that contain both imin and imax
+			int count = IMIN(imin, sdef->n - sdef->s) - IMAX(0, imax - sdef->s + 1) + 1;
+
+			if (count <= 0) {
+				return 0.0;
+			}
+			val = (double) count;
 		}
 	}
 	prec = GMRFLib_SET_PREC(sdef);
