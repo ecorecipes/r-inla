@@ -6365,7 +6365,9 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 	}
 
 	x = Calloc_get(N);
-	if (mb->mode_use_mode && mb->x_file) {
+	// use the given x also for a model without hyperparameters (then there is no theta mode)
+	int use_x = (mb->x_file && (mb->mode_use_mode || mb->ntheta == 0));
+	if (use_x) {
 		Memcpy(x, mb->x_file + preopt->mnpred, N * sizeof(double));
 	}
 
@@ -6467,7 +6469,7 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 		G_norm_const_compute[i] = 1;
 	}
 
-	if (!mb->x_file && mb->compute_initial_values) {
+	if (!use_x && mb->compute_initial_values) {
 		tref = -GMRFLib_timer();
 		double *eta_pseudo = Calloc(preopt->Npred, double);
 

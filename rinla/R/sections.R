@@ -1789,10 +1789,6 @@ inla.parse.Bmatrix.test <- function() {
             args$restart <- FALSE
             warning(" *** control.mode *** option 'restart=TRUE' is set to 'FALSE' since 'fixed=TRUE'")
         }
-        if (args$restart && is.null(args$theta)) {
-            args$restart <- TRUE
-            warning(" *** control.mode *** option 'restart=TRUE' is set to 'FALSE' since 'fixed=TRUE'")
-        }
         inla.write.boolean.field("restart", args$restart, file)
         inla.write.boolean.field("fixed", args$fixed, file)
         cat("\n", sep = " ", file = file, append = TRUE)
