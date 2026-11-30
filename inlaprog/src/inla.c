@@ -3681,7 +3681,7 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			double log_prec_unstruct = log(h2 / (1.0 - h2)) + log_precision;
 			double n = (double) mb->f_n[i];
 
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (n / 2.0 + (n - mb->f_rankdef[i]) / 2.0) +
+			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (n + (n - mb->f_rankdef[i])) +
 								   +(n - mb->f_rankdef[i]) / 2.0 * log_precision + n / 2.0 * log_prec_unstruct));
 
 			if (_NOT_FIXED(f_fixed[i][0])) {
@@ -4976,7 +4976,7 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 			double n = (double) mb->f_n[i];
 
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (n / 2.0 + (n - mb->f_rankdef[i]) / 2.0)
+			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (n + (n - mb->f_rankdef[i]))
 								   + n / 2.0 * log_precision0	/* iid */
 								   + (n - mb->f_rankdef[i]) / 2.0 * log_precision1));	/* spatial */
 			if (_NOT_FIXED(f_fixed[i][0])) {
