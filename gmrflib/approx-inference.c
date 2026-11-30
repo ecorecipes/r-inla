@@ -3774,9 +3774,9 @@ GMRFLib_gcpo_groups_tp *GMRFLib_gcpo_build(int thread_id, GMRFLib_ai_store_tp *a
 			// we do not need to care about the remainder
 			for (int i = 0; i + BLOCK - 1 < dn; i += BLOCK) {
 				// easier if we know the lengths of the joined BLOCK idx's...
+				// the blocks are stored at their position i in d_idx (which is < dn), not at the node
 				int m = 0;
 				int m_sub[NSUB] = { 0 };
-				int node = d_idx->idx[i];
 
 				for (int j = 0; j < BLOCK; j++) {
 					int nnode = d_idx->idx[i + j];
@@ -3786,29 +3786,29 @@ GMRFLib_gcpo_groups_tp *GMRFLib_gcpo_build(int thread_id, GMRFLib_ai_store_tp *a
 					m_sub[sub_idx] += A_idx(nnode)->n;
 				}
 				// create it and then copy the idx's
-				GMRFLib_idx_create_x(&(A_idx_block[node]), m);
+				GMRFLib_idx_create_x(&(A_idx_block[i]), m);
 				if (NSUB > 1) {
 					for (int j = 0; j < NSUB; j++) {
-						GMRFLib_idx_create_x(&(A_idx_block_sub[j][node]), m_sub[j]);
+						GMRFLib_idx_create_x(&(A_idx_block_sub[j][i]), m_sub[j]);
 					}
 				}
 				for (int j = 0; j < BLOCK; j++) {
 					int nnode = d_idx->idx[i + j];
 					int sub_idx = j / BLOCK_SUB;	/* integer division */
 
-					GMRFLib_idx_nadd(&(A_idx_block[node]), A_idx(nnode)->n, A_idx(nnode)->idx);
+					GMRFLib_idx_nadd(&(A_idx_block[i]), A_idx(nnode)->n, A_idx(nnode)->idx);
 					if (NSUB > 1) {
-						GMRFLib_idx_nadd(&(A_idx_block_sub[sub_idx][node]), A_idx(nnode)->n, A_idx(nnode)->idx);
+						GMRFLib_idx_nadd(&(A_idx_block_sub[sub_idx][i]), A_idx(nnode)->n, A_idx(nnode)->idx);
 					}
 				}
-				Assert(A_idx_block[node]->n == m);
-				Assert(A_idx_block[node]->n == GMRFLib_isum(NSUB, m_sub));
-				GMRFLib_sort_i(A_idx_block[node]->idx, m);
-				GMRFLib_idx_remove_duplicates(A_idx_block[node]);
+				Assert(A_idx_block[i]->n == m);
+				Assert(A_idx_block[i]->n == GMRFLib_isum(NSUB, m_sub));
+				GMRFLib_sort_i(A_idx_block[i]->idx, m);
+				GMRFLib_idx_remove_duplicates(A_idx_block[i]);
 				if (NSUB > 1) {
 					for (int j = 0; j < NSUB; j++) {
-						GMRFLib_sort_i(A_idx_block_sub[j][node]->idx, m_sub[0]);
-						GMRFLib_idx_remove_duplicates(A_idx_block_sub[j][node]);
+						GMRFLib_sort_i(A_idx_block_sub[j][i]->idx, m_sub[j]);
+						GMRFLib_idx_remove_duplicates(A_idx_block_sub[j][i]);
 					}
 				}
 			}
@@ -3957,25 +3957,22 @@ GMRFLib_gcpo_groups_tp *GMRFLib_gcpo_build(int thread_id, GMRFLib_ai_store_tp *a
 							int knode = 0;
 
 							for (knode = 0; knode <= dn - BLOCK; knode += BLOCK) {
-								int nnode = d_idx->idx[knode];
+								int block_match = GMRFLib_idx_ge_match(A_idx_block[knode], bitmap, min_overlap);
 
-								if (unlikely(GMRFLib_idx_ge_match(A_idx_block[nnode], bitmap, min_overlap))) {
-									for (int sub = 0; sub < NSUB; sub++) {
-										if (NSUB == 1 ||
-										    likely(GMRFLib_idx_ge_match(A_idx_block_sub[sub][nnode],
-														bitmap, min_overlap))) {
-											for (int kknode = knode; kknode < knode + BLOCK_SUB;
-											     kknode++) {
-												int offset = sub * BLOCK_SUB;
-												int nnode_local = d_idx->idx[kknode + offset];
+								for (int sub = 0; sub < NSUB; sub++) {
+									int offset = sub * BLOCK_SUB;
+									int sub_match = block_match && (NSUB == 1 ||
+													GMRFLib_idx_ge_match(A_idx_block_sub[sub][knode],
+															     bitmap, min_overlap));
 
-												if (likely
-												    (GMRFLib_idxval_ge_match
-												     (A_idx(nnode_local), bitmap, min_overlap))
-												    || unlikely(node == nnode_local)) {
-													GMRFLib_idx_add(&d_idx_local, nnode_local);
-												}
-											}
+									// as in the straight code: 'node' itself is always included
+									for (int kknode = knode; kknode < knode + BLOCK_SUB; kknode++) {
+										int nnode_local = d_idx->idx[kknode + offset];
+
+										if (unlikely(node == nnode_local) ||
+										    (sub_match &&
+										     GMRFLib_idxval_ge_match(A_idx(nnode_local), bitmap, min_overlap))) {
+											GMRFLib_idx_add(&d_idx_local, nnode_local);
 										}
 									}
 								}
@@ -4238,7 +4235,7 @@ GMRFLib_gcpo_groups_tp *GMRFLib_gcpo_build(int thread_id, GMRFLib_ai_store_tp *a
 		GMRFLib_free_ai_store(local_ai_store);
 
 		if (A_idx_block) {
-			for (int i = 0; i < dn - BLOCK; i += BLOCK) {
+			for (int i = 0; i + BLOCK - 1 < dn; i += BLOCK) {
 				GMRFLib_idx_free(A_idx_block[i]);
 				if (NSUB > 1) {
 					for (int j = 0; j < NSUB; j++) {
