@@ -5777,6 +5777,8 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 					val += PRIOR_EVAL(mb->f_prior[i][2], &b);
 				}
 			}
+			// the normalising constant of the copy-noise, as for F_COPY
+			val += mb->f_Ntotal[i] * (LOG_NORMC_GAUSSIAN + 0.5 * log(mb->f_precision[i]));
 		}
 			break;
 
