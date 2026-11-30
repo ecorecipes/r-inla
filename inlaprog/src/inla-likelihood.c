@@ -1735,7 +1735,7 @@ int loglikelihood_fl(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 			double sign = DSIGN(c[8]);
 
 			for (int i = 0; i < m; i++) {
-				logll[i] += (-c[7] * log(expm1(c[8] * eta[i]) / (sign * PUSH_AWAY(eta[i]))));
+				logll[i] += (-c[7] * log(expm1(c[8] * PUSH_AWAY(eta[i])) / (sign * PUSH_AWAY(eta[i]))));
 			}
 		}
 
