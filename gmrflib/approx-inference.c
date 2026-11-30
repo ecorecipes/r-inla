@@ -2512,6 +2512,26 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	}
 
 	/*
+	 * the integration estimate of the marginal likelihood (below) needs the largest log-weight, which is subtracted here, and
+	 * the design's normalisation sum_k w_k exp(-|z_k|^2/2), with w_k the integration weight of point k and z_k the point
+	 * actually used (with f0 and the stdev corrections), which makes the design integrate a standard Gaussian exactly. With
+	 * the 'user.expert' design the weights include the density, so there is no design to normalise.
+	 */
+	int mlik_design_norm = (nhyper > 0 && ai_par->int_strategy != GMRFLib_AI_INT_STRATEGY_USER_EXPERT);
+	double log_weights_max = (dens_max > 0 ? GMRFLib_max_value(weights, dens_max, NULL) : 0.0);
+	double design_norm = 0.0;
+	if (mlik_design_norm) {
+		for (int j = 0; j < dens_max; j++) {
+			double log_w = weights[j] - (hyper_ldens[j] + log_dens_mode);
+			double zz = 0.0;
+			for (int i = 0; i < nhyper; i++) {
+				zz += SQR(hyper_z[j * nhyper + i]);
+			}
+			design_norm += exp(log_w - 0.5 * zz);
+		}
+	}
+
+	/*
 	 * if ai_par->adj_weights is false, then adj_weights and weights are the same. 
 	 */
 	GMRFLib_adjust_vector(weights, dens_max);
@@ -3081,11 +3101,18 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				for (int j = 0; j < dens_max; j++) {
 					integral += weights[j];
 				}
-				integral *= ai_par->dz;
 				for (int i = 0; i < nhyper; i++) {
 					log_jacobian -= 0.5 * log(gsl_vector_get(eigen_values, (unsigned int) i));
 				}
-				marginal_likelihood->marginal_likelihood_integration = log(integral) + log_jacobian + log_dens_mode;
+				if (mlik_design_norm && design_norm > 0.0) {
+					// the weights are exp(log_dens + log(w_k) - log_weights_max), and the design is normalised to
+					// integrate a standard Gaussian exactly
+					marginal_likelihood->marginal_likelihood_integration =
+					    log(integral) + 0.5 * nhyper * log(2.0 * M_PI) - log(design_norm) + log_jacobian + log_weights_max;
+				} else {
+					integral *= ai_par->dz;
+					marginal_likelihood->marginal_likelihood_integration = log(integral) + log_jacobian + log_dens_mode;
+				}
 			}
 		} else {
 			/*
