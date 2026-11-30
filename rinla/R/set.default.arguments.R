@@ -965,7 +965,7 @@ control.vb <-
 #' @export
 `control.predictor` <-
     function(
-             #' @param hyper Definition of the hyperparameters.
+             #' @param hyper Definition of the hyperparameters. (Used in classic mode only.)
              hyper = NULL,
 
              #' @param fixed (OBSOLETE!) If the precision for the artificial noise is fixed
@@ -996,13 +996,14 @@ control.vb <-
              #' linear predictors with the same level of 'cross' are constrained to have sum
              #' zero. Use 'NA' for no contribution. 'Cross' has the same length as the linear
              #' predictor (including the 'A' matrix extention). (THIS IS AN EXPERIMENTAL OPTION,
-             #' CHANGES MAY APPEAR.)
+             #' CHANGES MAY APPEAR.) Only supported with `inla.mode = "classic"`.
              cross = NULL,
 
              #' @param A The observation matrix (matrix or Matrix::sparseMatrix).
              A = NULL,
 
-             #' @param precision The precision for eta* - A*eta, (default `exp(15)`)
+             #' @param precision The precision for eta* - A*eta, (default `exp(15)`). (Used in
+             #' classic mode only.)
              precision = exp(15),
 
              #' @param link Define the family-connection for unobserved observations

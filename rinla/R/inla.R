@@ -921,6 +921,9 @@
                                   control.compute = cont.compute,
                                   control.inla = cont.inla)
     all.hyper$predictor$hyper <- cont.predictor$hyper
+    if (!is.null(cont.predictor$cross) && inla.mode != "classic") {
+        stop("control.predictor$cross is only supported with inla.mode = \"classic\"")
+    }
     if (only.hyperparam) {
         cont.predictor$compute <- FALSE
         cont.predictor$cdf <- cont.predictor$quantiles <- NULL
