@@ -7499,8 +7499,10 @@ int loglikelihood_egp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 		for (int i = 0; i < -m; i++) {
 			double q = PREDICTOR_INVERSE_LINK(x[i], off);
 			double sigma = xi * q * ia;
+			double base = 1.0 + xi * yy / sigma;
 
-			logll[i] = pow(1.0 - pow(1.0 + xi * yy / sigma, xii), kappa);
+			// base <= 0: at or beyond the upper end of the support (xi < 0)
+			logll[i] = (base <= 0.0 ? 1.0 : pow(1.0 - pow(base, xii), kappa));
 		}
 	}
 
