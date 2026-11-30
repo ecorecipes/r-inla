@@ -31,8 +31,10 @@ int inla_qinv(const char *filename, const char *constrfile, const char *outfile)
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
 		GMRFLib_reorder = GMRFLib_REORDER_STILES;
 	} else {
-		GMRFLib_reorder = GMRFLib_REORDER_DEFAULT;
-		GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
+		// keep the reordering asked for (-r), as inla_qsolve() does
+		if (GMRFLib_reorder == GMRFLib_REORDER_DEFAULT) {
+			GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
+		}
 	}
 	int thread_id = 0;
 
@@ -240,8 +242,10 @@ int inla_qsample(const char *filename, const char *outfile, const char *nsamples
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
 		GMRFLib_reorder = GMRFLib_REORDER_STILES;
 	} else {
-		GMRFLib_reorder = GMRFLib_REORDER_DEFAULT;
-		GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
+		// keep the reordering asked for (-r), as inla_qsolve() does
+		if (GMRFLib_reorder == GMRFLib_REORDER_DEFAULT) {
+			GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
+		}
 	}
 
 	if (verbose) {
@@ -418,8 +422,10 @@ int inla_qlogdet(const char *filename, const char *dfile, const char *constrfile
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
 		GMRFLib_reorder = GMRFLib_REORDER_STILES;
 	} else {
-		GMRFLib_reorder = GMRFLib_REORDER_DEFAULT;
-		GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
+		// keep the reordering asked for (-r), as inla_qsolve() does
+		if (GMRFLib_reorder == GMRFLib_REORDER_DEFAULT) {
+			GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
+		}
 	}
 
 	GMRFLib_openmp->max_threads_outer = GMRFLib_openmp->max_threads_nested[0] = 1;
