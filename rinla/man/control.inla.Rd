@@ -147,14 +147,14 @@ approximation (default 9)}
 \item{cutoff}{Numerical The cutoff used in the 'stratey=laplace'
 approximation. (Smaller value is more accurate and more slow.) (default 1e-4)}
 
-\item{adapt.hessian.mode}{Logical Should optimisation be continued if the
-Hessian estimate is void? (Default TRUE)}
+\item{adapt.hessian.mode}{Obsolete: use \code{stupid.search}, to which it is
+translated (with a warning).}
 
-\item{adapt.hessian.max.trials}{Numerical Number of steps in the adaptive
-Hessian optimisation}
+\item{adapt.hessian.max.trials}{Obsolete: use \code{stupid.search.max.iter}, to
+which it is translated (with a warning).}
 
-\item{adapt.hessian.scale}{Numerical The scaling of the 'h' after each
-trial.}
+\item{adapt.hessian.scale}{Obsolete: use \code{stupid.search.factor}, to which
+it is translated (with a warning).}
 
 \item{adaptive.max}{Selecting \code{strategy="adaptive"} will chose the
 default strategy for all fixed effects and model components with length less or

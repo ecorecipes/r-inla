@@ -814,16 +814,16 @@ control.vb <-
              #' approximation. (Smaller value is more accurate and more slow.) (default 1e-4)
              cutoff = 1e-4,
 
-             #' @param adapt.hessian.mode Logical Should optimisation be continued if the
-             #' Hessian estimate is void? (Default TRUE)
+             #' @param adapt.hessian.mode Obsolete: use `stupid.search`, to which it is
+             #' translated (with a warning).
              adapt.hessian.mode = NULL,
 
-             #' @param adapt.hessian.max.trials Numerical Number of steps in the adaptive
-             #' Hessian optimisation
+             #' @param adapt.hessian.max.trials Obsolete: use `stupid.search.max.iter`, to
+             #' which it is translated (with a warning).
              adapt.hessian.max.trials = NULL,
 
-             #' @param adapt.hessian.scale Numerical The scaling of the 'h' after each
-             #' trial.
+             #' @param adapt.hessian.scale Obsolete: use `stupid.search.factor`, to which
+             #' it is translated (with a warning).
              adapt.hessian.scale = NULL,
 
              #' @param adaptive.max Selecting `strategy="adaptive"` will chose the

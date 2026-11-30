@@ -1181,13 +1181,18 @@ inla.parse.Bmatrix.test <- function() {
     if (!is.null(inla.spec$cutoff)) {
         cat("cutoff = ", inla.spec$cutoff, "\n", sep = " ", file = file, append = TRUE)
     }
-    inla.write.boolean.field("adapt.hessian.mode", inla.spec$adapt.hessian.mode, file)
-
+    ## the program reads adapt.hessian.* as stupid.search* since c041d13 (2012)
+    if (!is.null(inla.spec$adapt.hessian.mode)) {
+        warning("control.inla: 'adapt.hessian.mode' is obsolete; using it as 'stupid.search'")
+        inla.spec$stupid.search <- inla.spec$adapt.hessian.mode
+    }
     if (!is.null(inla.spec$adapt.hessian.max.trials) && inla.spec$adapt.hessian.max.trials >= 0) {
-        cat("adapt.hessian.max.trials = ", inla.spec$adapt.hessian.max.trials, "\n", sep = " ", file = file, append = TRUE)
+        warning("control.inla: 'adapt.hessian.max.trials' is obsolete; using it as 'stupid.search.max.iter'")
+        inla.spec$stupid.search.max.iter <- inla.spec$adapt.hessian.max.trials
     }
     if (!is.null(inla.spec$adapt.hessian.scale) && inla.spec$adapt.hessian.scale >= 1) {
-        cat("adapt.hessian.scale = ", inla.spec$adapt.hessian.scale, "\n", sep = " ", file = file, append = TRUE)
+        warning("control.inla: 'adapt.hessian.scale' is obsolete; using it as 'stupid.search.factor'")
+        inla.spec$stupid.search.factor <- inla.spec$adapt.hessian.scale
     }
     if (!is.null(inla.spec$step.len)) {
         cat("step.len = ", inla.spec$step.len, "\n", sep = " ", file = file, append = TRUE)
