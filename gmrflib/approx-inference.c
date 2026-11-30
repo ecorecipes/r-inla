@@ -2868,6 +2868,14 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		}
 	}
 
+	// the PO and DIC blocks below move the mode to the best configuration found, which may be a point of the design; the
+	// marginals of the hyperparameters belong to the design, so keep its centre for them
+	double *theta_mode_design = NULL;
+	if (theta_mode && nhyper > 0) {
+		theta_mode_design = Calloc(nhyper, double);
+		Memcpy(theta_mode_design, theta_mode, nhyper * sizeof(double));
+	}
+
 	if (po) {
 		SET_MODE;
 		double *w0 = Calloc(2 * d_idx->n, double);
@@ -3104,12 +3112,14 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	 * compute the posterior marginals for each hyperparameter, if possible 
 	 */
 	if (hyper_z && density_hyper && nhyper) {
+		double *theta_centre = (theta_mode_design ? theta_mode_design : theta_mode);
+
 		if (ai_par->interpolator == GMRFLib_AI_INTERPOLATOR_GAUSSIAN) {
 			/*
 			 * Just use the modal values and the stdev's found from the Hessian. 
 			 */
 			for (int k = 0; k < nhyper; k++) {
-				GMRFLib_density_create_normal(&((*density_hyper)[k]), 0.0, 1.0, theta_mode[k],
+				GMRFLib_density_create_normal(&((*density_hyper)[k]), 0.0, 1.0, theta_centre[k],
 							      sqrt(inverse_hessian[k + nhyper * k]), GMRFLib_TRUE);
 			}
 		} else {
@@ -3157,7 +3167,7 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				for (int kkk = 0; kkk < probs->n; kkk++) {
 					int k = probs->idx[kkk];
 
-					GMRFLib_ai_z2theta(theta_tmp, nhyper, theta_mode, &(hyper_z[k * nhyper]), sqrt_eigen_values, eigen_vectors);
+					GMRFLib_ai_z2theta(theta_tmp, nhyper, theta_centre, &(hyper_z[k * nhyper]), sqrt_eigen_values, eigen_vectors);
 					if (ai_par->fp_hyperparam) {
 						for (int kk = 0; kk < nhyper; kk++) {
 							fprintf(ai_par->fp_hyperparam, " %.10g", theta_tmp[kk]);
@@ -3178,7 +3188,7 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			}
 			for (int k = 0; k < nhyper; k++) {
 				GMRFLib_ai_marginal_one_hyperparamter(&((*density_hyper)[k]), k, nhyper, dens_max, hyper_z,
-								      hyper_ldens, theta_mode, sqrt_eigen_values, eigen_vectors,
+								      hyper_ldens, theta_centre, sqrt_eigen_values, eigen_vectors,
 								      std_stdev_theta, ai_par->dz, stdev_corr_pos,
 								      stdev_corr_neg, interpol, ai_par, inverse_hessian);
 			}
@@ -3197,6 +3207,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	}
 
 	GMRFLib_openmp_implement_strategy(GMRFLib_OPENMP_PLACES_DEFAULT, NULL, NULL);
+
+	Free(theta_mode_design);
 
 	/*
 	 * return the mode in hyperparam and in 'x'
