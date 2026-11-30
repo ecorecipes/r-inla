@@ -1443,7 +1443,7 @@ int loglikelihood_agaussian(int thread_id, int *UNUSED(lcache_idx), double *REST
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		for (i = 0; i < -m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-			logll[i] = inla_cdf_normal_fast((y - ypred) * mm * prec);
+			logll[i] = inla_cdf_normal_fast((y - ypred) * sqrt(mm * prec));
 		}
 	}
 
