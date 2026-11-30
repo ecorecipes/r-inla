@@ -951,7 +951,9 @@ int GMRFLib_gsl_ensure_spd_core(gsl_matrix *A, double tol, int method, char **ms
 				s_min = s;
 			}
 		}
-		tol = s_min / s_max;
+		if (tol < 0.0) {
+			tol = s_min / s_max;
+		}
 		if (msg) {
 			GMRFLib_sprintf(msg, "max tol=[%.4g] eigenvalues: negative=[%1d]  small[%1d]", tol, n_neg, n_small);
 		}
