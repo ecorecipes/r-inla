@@ -7197,7 +7197,7 @@ int loglikelihood_gammacount(int thread_id, int *UNUSED(lcache_idx), double *RES
 			double mu = E * PREDICTOR_INVERSE_LINK(x[i], off);
 			double beta = alpha * mu;
 
-			logll[i] = _G((y + 1.0) * alpha, beta);
+			logll[i] = 1.0 - _G((y + 1.0) * alpha, beta);
 		}
 	}
 
@@ -7247,7 +7247,13 @@ int loglikelihood_gammacountmean(int thread_id, int *UNUSED(lcache_idx), double 
 			double lambda = E * PREDICTOR_INVERSE_LINK(x[i], off);
 			double beta = alpha * lambda + tt;
 
-			logll[i] = G(T, (y + 1.0) * alpha, beta);
+			// scale the comptuations
+			double a = alpha * (y + 0.5);
+			double b = beta;
+			double mu = a / b;
+			double scale = TRUNCATE(mu, 0.1, 1.0 / 0.1);
+
+			logll[i] = 1.0 - G(T / scale, (y + 1.0) * alpha, beta * scale);
 		}
 	}
 
