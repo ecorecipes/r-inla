@@ -1510,8 +1510,9 @@ int inla_output_detail(const char *dir, GMRFLib_density_tp **density, double *lo
 #define _MAP_X_func(_x_user, _idx) func(_x_user, MAP_FORWARD, func_arg)
 #define _MAP_X_tfunc(_x_user, _idx) tfunc[_idx]->func(thread_id, _x_user, GMRFLib_TRANSFORM_FORWARD, tfunc[_idx]->arg, tfunc[_idx]->cov)
 
-#define _MAP_INCREASING(_idx) (func ? func(0.0, MAP_INCREASING, func_arg) : \
-			       (tfunc ? tfunc[_idx]->func(thread_id, 0.0, GMRFLib_TRANSFORM_INCREASING, tfunc[_idx]->arg, tfunc[_idx]->cov) : 1))
+// MAP_INCREASING gives 1.0 for an increasing map, and 0.0 or (cgevit, logoffset variant 1) -1.0 otherwise: test the sign
+#define _MAP_INCREASING(_idx) ((func ? func(0.0, MAP_INCREASING, func_arg) : \
+				(tfunc ? tfunc[_idx]->func(thread_id, 0.0, GMRFLib_TRANSFORM_INCREASING, tfunc[_idx]->arg, tfunc[_idx]->cov) : 1)) > 0.0)
 #define _MAP_DECREASING(_idx) (!_MAP_INCREASING(_idx))
 
 	GMRFLib_ENTER_FUNCTION;
