@@ -18141,6 +18141,19 @@
     return(ret)
 }
 
+## The augmentation factor of the model of an f()-term (its spec): the latent model has aug.factor * n
+## components. For "fgn" and "fgn2" it depends on the order (order + 1 and order); their 'aug.factor' in
+## inla.models() is that of the default order.
+`inla.model.aug.factor` <- function(spec) {
+    fac <- inla.model.properties(spec$model, "latent")$aug.factor
+    if (inla.one.of(spec$model, "fgn")) {
+        fac <- as.integer(spec$order) + 1L
+    } else if (inla.one.of(spec$model, "fgn2")) {
+        fac <- as.integer(spec$order)
+    }
+    return(fac)
+}
+
 `inla.model.properties` <- function(
                                     model,
                                     section = NULL,
