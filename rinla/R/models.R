@@ -9669,7 +9669,7 @@
                     ),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "quantile"), 
+                    link = c("default", "log"), 
                     link.simple = c("default", "logit", "cauchit", "probit", "cloglog", "ccloglog"), 
                     pdf = "0inflated"
                 ), 
@@ -9811,7 +9811,7 @@
                     survival = FALSE,
                     discrete = TRUE,
                     link = c("default", "logit", "loga", "cauchit", "probit", "cloglog", "ccloglog", "loglog",
-                             "log", "sslogit", "logitoffset", "quantile", "pquantile", "robit", "sn",
+                             "log", "sslogit", "logitoffset", "robit", "sn",
                              "powerlogit"),
                     link.simple = c("default", "log"), 
                     pdf = "0inflated"
@@ -9953,7 +9953,7 @@
                     ),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "quantile"), 
+                    link = c("default", "log"), 
                     link.simple = c("default", "logit", "cauchit", "probit", "cloglog", "ccloglog"), 
                     pdf = "0inflated"
                 ), 
@@ -10095,7 +10095,7 @@
                     survival = FALSE,
                     discrete = TRUE,
                     link = c("default", "logit", "loga", "cauchit", "probit", "cloglog", "ccloglog", "loglog",
-                             "log", "sslogit", "logitoffset", "quantile", "pquantile", "robit", "sn",
+                             "log", "sslogit", "logitoffset", "robit", "sn",
                              "powerlogit"),
                     link.simple = c("default", "log"), 
                     pdf = "0inflated"
@@ -12736,7 +12736,7 @@
                     ),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "logoffset", "quantile"),
+                    link = c("default", "log", "logoffset"),
                     pdf = "nbinomial"
                 ),
 
@@ -12768,7 +12768,7 @@
                     ),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "logoffset", "quantile"),
+                    link = c("default", "log", "logoffset"),
                     pdf = "cennbinomial2"
                 ),
 
