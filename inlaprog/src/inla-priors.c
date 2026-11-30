@@ -1474,6 +1474,24 @@ int inla_read_prior_generic(inla_tp *mb, dictionary *ini, int sec, Prior_tp *pri
 		if (mb->verbose) {
 			printf("\t\t%s->%s=[%g %g]\n", prior_tag, param_tag, prior->parameters[0], prior->parameters[1]);
 		}
+	} else if (!strcasecmp(prior->name, "PCCOR0POS")) {
+		prior->id = P_PC_COR0POS;
+		prior->priorfunc = priorfunc_pc_cor0pos;
+		if (param && inla_is_NAs(2, param) != GMRFLib_SUCCESS) {
+			prior->parameters = Calloc(2, double);
+
+			if (inla_sread_doubles(prior->parameters, 2, param) == INLA_FAIL) {
+				inla_error_field_is_void(__GMRFLib_FuncName, secname, param_tag, param);
+			}
+		} else {
+			prior->parameters = Calloc(2, double);
+
+			prior->parameters[0] = 0.5;	       /* u */
+			prior->parameters[1] = 0.5;	       /* alpha */
+		}
+		if (mb->verbose) {
+			printf("\t\t%s->%s=[%g %g]\n", prior_tag, param_tag, prior->parameters[0], prior->parameters[1]);
+		}
 	} else if (!strcasecmp(prior->name, "PCCOR1")) {
 		prior->id = P_PC_COR1;
 		prior->priorfunc = priorfunc_pc_cor1;
@@ -1880,6 +1898,28 @@ double priorfunc_pc_cor0(double *x, double *parameters)
 	// add the EPS to ensure its not INFINITY...
 	ldens = log(lambda) - lambda * mu + log((ABS(rho) + INLA_REAL_SMALL) / (1.0 - SQR(rho))) - log(mu + INLA_REAL_SMALL);
 	ljac = log(ABS(map_rho(*x, MAP_DFORWARD, NULL)));
+	val = ldens + ljac;
+
+	return val;
+}
+
+double priorfunc_pc_cor0pos(double *x, double *parameters)
+{
+	// the pc prior for a positive correlation, rho in (0,1) with internal scale logit(rho) and base model rho = 0, with
+	// alpha = Prob(rho > u): the density of rho is lambda * exp(-lambda*mu) * J(rho) as for pc.cor0, but on (0,1) only.
+	double u = parameters[0], alpha = parameters[1];
+	double rho = map_probability(*x, MAP_FORWARD, NULL);
+	double ldens, lambda, ljac, val, mu;
+
+	mu = sqrt(-LOG_1mp(SQR(rho)));
+	if (alpha <= 0 || alpha >= 1.0) {
+		lambda = u;
+	} else {
+		lambda = -log(alpha) / sqrt(-LOG_1mp(SQR(u)));
+	}
+	// add the EPS to ensure its not INFINITY...
+	ldens = log(lambda) - lambda * mu + log((rho + INLA_REAL_SMALL) / (1.0 - SQR(rho))) - log(mu + INLA_REAL_SMALL);
+	ljac = log(rho * (1.0 - rho));
 	val = ldens + ljac;
 
 	return val;

@@ -392,6 +392,7 @@ typedef enum {
 	P_RPRIOR,
 	P_PC_EGPTAIL,
 	P_PC_RANGE_PRW2,
+	P_PC_COR0POS,
 	G_EXCHANGEABLE = 3000,				       /* group models */
 	G_EXCHANGEABLE_POS,
 	G_AR1,
@@ -2072,6 +2073,7 @@ double priorfunc_pc_alphaw(double *x, double *parameters);
 double priorfunc_pc_ar(double *x, double *parameters);
 double priorfunc_pc_cor0(double *x, double *parameters);
 double priorfunc_pc_cor1(double *x, double *parameters);
+double priorfunc_pc_cor0pos(double *x, double *parameters);
 double priorfunc_pc_dof(double *x, double *parameters);
 double priorfunc_pc_egptail(double *x, double *parameters);
 double priorfunc_pc_gamma(double *x, double *parameters);

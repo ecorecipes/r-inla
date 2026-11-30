@@ -8569,7 +8569,7 @@
                             short.name = "rho",
                             initial = 1,
                             fixed = FALSE,
-                            prior = "pc.cor0",
+                            prior = "pc.cor0pos",
                             param = c(0.5, 0.5),
                             to.theta = function(x) log(x / (1 - x)),
                             from.theta = function(x) exp(x) / (1 + exp(x))
@@ -16560,6 +16560,12 @@
                     doc = "PC prior correlation, basemodel cor=1",
                     nparameters = 2L,
                     pdf = "pc.cor1"
+                ),
+
+                pc.cor0pos = list(
+                    doc = "PC prior positive correlation, basemodel cor=0",
+                    nparameters = 2L,
+                    pdf = "pc.cor0"
                 ),
 
                 pc.fgnh = list(
