@@ -12,9 +12,15 @@ This is the link that map $p\in (0,1)$ into $x\in\Re$, where
 \begin{displaymath}
     F_{\nu}(x) = p
 \end{displaymath}
-and $F_{\nu}$ is the cummulative distribution function for Student-t
-with $\nu$ degrees of freedom, normalized to have unit variance and
-$\nu > 2$.
+and
+\begin{displaymath}
+    F_{\nu}(x) = T_{\nu}(x/s), \qquad s = \sqrt{\nu/(\nu-2)},
+\end{displaymath}
+where $T_{\nu}$ is the cummulative distribution function for
+Student-t with $\nu$ degrees of freedom and $\nu > 2$. Note that
+$F_{\nu}$ is the distribution of $sT$ with $T$ Student-t, which has
+variance $(\nu/(\nu-2))^{2}$; it is not the Student-t normalized to
+have unit variance (that would be $T_{\nu}(xs)$).
 
 \subsection*{Hyperparameters}
 
