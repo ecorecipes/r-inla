@@ -1269,7 +1269,7 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 		double sn_mean = mom1;
 		double sn_var = DMAX(0.0, mom2 - SQR(mom1));
 		double sn_stdev = sqrt(sn_var);
-		double sn_skew = (mom3 - 3.0 * sn_mean * sn_var + POW3(sn_mean)) / POW3(sn_stdev);
+		double sn_skew = (mom3 - 3.0 * sn_mean * sn_var - POW3(sn_mean)) / POW3(sn_stdev);
 
 		// if skewness is extreme, we're better off switching...
 		if (ABS(sn_skew) > SKEW_LIMIT) {
