@@ -42,9 +42,10 @@ http://www.jeannot.org/~js/code/index.en.html
 
 ***
 
-The files bfgs3.c/.h contains a modied version of
-multimin/vector_bfgs2.c/.h from the GSL-library with the following
-copyyrights
+The files bfgs3.c/.h and bfgs4.c/.h contain modified versions of
+multimin/vector_bfgs2.c, multimin/linear_minimize.c and
+multimin/linear_wrapper.c from the GSL-library with the following
+copyrights
 
  * multimin/vector_bfgs2.c
  * 
