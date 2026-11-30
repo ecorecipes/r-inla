@@ -6247,7 +6247,7 @@ int inla_mix_int_simpson_gaussian(int thread_id, int *UNUSED(lcache_idx), double
 	int idx = 0;
 
 	GMRFLib_CACHE_SET_IDX_NO_NUMA(idx);
-	if (!llcache) {
+	if (!llcache[idx]) {
 		llcache[idx] = Calloc(1, lcache_t);
 	}
 
