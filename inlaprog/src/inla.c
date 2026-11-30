@@ -7468,7 +7468,8 @@ int main(int argc, char **argv)
 			} else if (!strcasecmp(optarg, "EXPERIMENTAL") || !strcasecmp(optarg, "COMPACT")) {
 				GMRFLib_inla_mode = GMRFLib_MODE_COMPACT;
 			} else {
-				Assert(0 == 1);
+				fprintf(stderr, "Unknown inla-mode [%s]\n", optarg);
+				exit(EXIT_FAILURE);
 			}
 		}
 			break;

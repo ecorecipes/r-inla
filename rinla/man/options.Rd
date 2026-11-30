@@ -69,8 +69,8 @@ to terminate inla calls if they run to long.  Fractional seconds are rounded
 up to the nearest integer. This feature is EXPERIMENTAL and might change at
 a later stage.}
 
-\item{inla.mode}{Which mode to use in INLA? Default is \code{"compact"}. Other
-options are \code{"classic"} and \code{"twostage"}.}
+\item{inla.mode}{Which mode to use in INLA? Default is \code{"compact"}. The other
+option is \code{"classic"}.}
 
 \item{malloc.lib}{This option is disabled and no longer in use.}
 

@@ -63,8 +63,8 @@
 #' up to the nearest integer. This feature is EXPERIMENTAL and might change at
 #' a later stage.}
 #' 
-#' \item{inla.mode}{Which mode to use in INLA? Default is `"compact"`. Other
-#' options are `"classic"` and `"twostage"`.}
+#' \item{inla.mode}{Which mode to use in INLA? Default is `"compact"`. The other
+#' option is `"classic"`.}
 #' 
 #' \item{malloc.lib}{This option is disabled and no longer in use.}
 #'
@@ -296,7 +296,7 @@ NULL
 
     ## add checks that nothing very wrong is set
     dummy <- match.arg(inla.getOption("inla.mode"),
-                       c("compact", "classic", "twostage", "experimental"),
+                       c("compact", "classic", "experimental"),
                        several.ok = FALSE)
     if (dummy == "experimental") {
         inla.setOption.core("inla.mode", "compact")
