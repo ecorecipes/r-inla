@@ -1877,8 +1877,8 @@ double priorfunc_pc_cor0(double *x, double *parameters)
 	} else {
 		lambda = -log(alpha) / sqrt(-LOG_1mp(SQR(u)));
 	}
-	// add the EPS to ensure its not INFINITY...
-	ldens = log(lambda) - lambda * mu + log((ABS(rho) + INLA_REAL_SMALL) / (1.0 - SQR(rho))) - log(mu + INLA_REAL_SMALL);
+	// add the EPS to ensure its not INFINITY... the density is lambda/2 * exp(-lambda*mu) * J(rho), as rho is on (-1, 1)
+	ldens = log(lambda) - M_LN2 - lambda * mu + log((ABS(rho) + INLA_REAL_SMALL) / (1.0 - SQR(rho))) - log(mu + INLA_REAL_SMALL);
 	ljac = log(ABS(map_rho(*x, MAP_DFORWARD, NULL)));
 	val = ldens + ljac;
 
