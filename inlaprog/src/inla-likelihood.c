@@ -6544,7 +6544,8 @@ int loglikelihood_mix_core(int thread_id, int *lcache_idx, double *RESTRICT logl
 			}
 		}
 		Assert(kk == mm);
-		ds->mix_loglikelihood(thread_id, lcache_idx, ll, xx, mm, idx, x_vec, NULL, arg);
+		// m < 0: the cdf's at the mm points
+		ds->mix_loglikelihood(thread_id, lcache_idx, ll, xx, -mm, idx, x_vec, NULL, arg);
 		for (i = 0, kk = 0; i < -m; i++) {
 			for (k = 0, sum = 0.0; k < np; k++) {
 				sum += weights[k] * ll[kk++];
