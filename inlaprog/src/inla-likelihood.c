@@ -4438,14 +4438,14 @@ int loglikelihood_zeroinflated_cenpoisson0(int thread_id, int *UNUSED(lcache_idx
 					logll[i] = p;
 				} else if (iy < interval[0] || iy > interval[1]) {
 					// not censored
-					logll[i] = p + fac * gsl_cdf_poisson_P((unsigned int) iy, E * lambda);
+					logll[i] = p + fac * (gsl_cdf_poisson_P((unsigned int) iy, mu) - p0);
 				} else {
 					int ii;
 					double sum = 0.0, prob, one = 0.0;
 
 					for (ii = interval[0]; ii <= interval[1]; ii++) {
 						prob = gsl_ran_poisson_pdf((unsigned int) ii, mu);
-						sum += prob * (p + fac * gsl_cdf_poisson_P((unsigned int) ii, mu));
+						sum += prob * (p + fac * (gsl_cdf_poisson_P((unsigned int) ii, mu) - p0));
 						one += prob;
 					}
 					logll[i] = sum / one;
