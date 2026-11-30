@@ -2817,7 +2817,7 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 					evalue2 += failure_theta[ii][jj] * probs->val[jjj];
 				}
 				if (evalue_one) {
-					evalue = TRUNCATE(evalue / evalue_one, 0.0, 1.0);
+					evalue = (ISNAN(evalue) ? NAN : TRUNCATE(evalue / evalue_one, 0.0, 1.0));
 				} else {
 					evalue = 0.0;
 				}
@@ -7183,7 +7183,8 @@ double GMRFLib_ai_cpopit_integrate(int thread_id, double *cpo, double *pit, int 
 		integral /= integral_one;
 		integral2 /= integral_one;
 	}
-	integral = TRUNCATE(integral, 0.0, 1.0);
+	// without a cdf, there is no pit (TRUNCATE() would map NAN to 0)
+	integral = (compute_cpo ? TRUNCATE(integral, 0.0, 1.0) : NAN);
 	integral2 = DMAX(DBL_MIN, integral2);
 
 	if (cpo) {
