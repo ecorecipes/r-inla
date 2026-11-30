@@ -5830,7 +5830,12 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 			double p = PREDICTOR_INVERSE_LINK(x[i], off);
 
 			p = DMIN(1.0, p);
-			logll[i] = gsl_cdf_binomial_P((unsigned int) *yy, p, (unsigned int) n);
+			if (ds->variant == 0) {
+				logll[i] = gsl_cdf_binomial_P((unsigned int) *yy, p, (unsigned int) n);
+			} else {
+				// the response is the number of trials n needed for y successes: P(N <= n)
+				logll[i] = gsl_cdf_negative_binomial_P((unsigned int) (n - *yy), p, *yy);
+			}
 		}
 	}
 
