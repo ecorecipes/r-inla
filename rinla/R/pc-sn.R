@@ -74,7 +74,7 @@ inla.pc.sn.cache <- function(force = FALSE, write.files = FALSE) {
 
     kld <- function(alpha) {
         ## 0.4 is decided empirically, so I do not see any discontinuities
-        if (alpha < 0.4) {
+        if (abs(alpha) < 0.4) {
             return(kld.t(alpha))
         } else {
             dx <- 0.005
