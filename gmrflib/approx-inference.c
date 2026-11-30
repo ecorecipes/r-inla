@@ -1133,6 +1133,7 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	    NULL, **failure_theta = NULL;
 
 	GMRFLib_gcpo_elm_tp ***gcpo_theta = NULL;
+	double *theta_log_posterior_mode = NULL;	       /* the theta of misc_output->log_posterior_mode */
 	gsl_matrix *H = NULL, *eigen_vectors = NULL;
 	gsl_eigen_symmv_workspace *work = NULL;
 	gsl_vector *eigen_values = NULL;
@@ -1734,6 +1735,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 			Memcpy(misc_output->cov_m, inverse_hessian, ISQR(nhyper) * sizeof(double));
 			misc_output->log_posterior_mode = log_dens_mode;
+			theta_log_posterior_mode = Calloc(nhyper, double);
+			Memcpy(theta_log_posterior_mode, theta_mode, nhyper * sizeof(double));
 
 			/*
 			 * I need these as well, as the correction terms needs it (and we need also the sign of the eigenvectors...). 
@@ -3215,6 +3218,14 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	 * return the mode in hyperparam and in 'x'
 	 */
 	SET_MODE;
+	if (theta_log_posterior_mode) {
+		if (misc_output && memcmp((void *) theta_log_posterior_mode, (void *) theta_mode, nhyper * sizeof(double))) {
+			// the mode has moved to the best configuration found, so report its log posterior (-f_best), not that of the
+			// mode it was computed at
+			misc_output->log_posterior_mode = -GMRFLib_opt_get_f();
+		}
+		Free(theta_log_posterior_mode);
+	}
 	Memcpy(x, x_mode, graph->n * sizeof(double));
 
 	if (misc_output) {
