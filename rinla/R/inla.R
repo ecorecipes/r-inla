@@ -209,10 +209,6 @@
 #' marginal likelihood of the model (using two different estimates), otherwise
 #' `NULL` }
 
-#' \item{neffp}{ Expected effective number of parameters in the
-#' model. The standard deviation of the expected number of parameters and the
-#' number of replicas for parameter are also returned}
-
 #' \item{mode}{ A list of
 #' two elements: `mode$theta` is the computed mode of the hyperparameters
 #' and `mode$x` is the mode of the latent field given the modal value of
