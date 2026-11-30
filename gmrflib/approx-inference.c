@@ -2007,7 +2007,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	if (0)
 		GMRFLib_design_print(stdout, design);
 
-	if (design->nexperiments > 1 && (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_GRID)) {
+	if (design->nexperiments > 1 && (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_GRID ||
+					  ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_CCD)) {
 		f = DMAX(ai_par->f0, 1.0) * sqrt((double) nhyper);
 		w = 1.0 / ((design->nexperiments - 1.0) * (1.0 + exp(-0.5 * SQR(f)) * (SQR(f) / nhyper - 1.0)));
 		w_origo = 1.0 - (design->nexperiments - 1.0) * w;
