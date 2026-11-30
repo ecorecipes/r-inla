@@ -4699,7 +4699,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 	 * zeroinflated Poission: y ~ p*1[y=0] + (1-p)*Poisson(E*exp(x)), where p=p(x; alpha)
 	 */
 
-#define _PROB(xx, EE) (1.0-pow(EE*exp(xx)/(1.0+EE*exp(xx)), alpha))
+#define _PROB(lambda_, EE) (1.0-pow(EE*(lambda_)/(1.0+EE*(lambda_)), alpha))
 
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
@@ -4714,7 +4714,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 	if ((int) y == 0) {
 		if (m > 0) {
 			for (i = 0; i < m; i++) {
-				p = _PROB(x[i] + off, E);
+				p = _PROB(PREDICTOR_INVERSE_LINK(x[i], off), E);
 				if (gsl_isnan(p)) {
 					// P(p);
 					// P(x[i]+off);
@@ -4753,14 +4753,14 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 			for (i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
-				p = _PROB(x[i] + off, E);
+				p = _PROB(PREDICTOR_INVERSE_LINK(x[i], off), E);
 				logll[i] = p + (1.0 - p) * gsl_cdf_poisson_P((unsigned int) y, mu);
 			}
 		}
 	} else {
 		if (m > 0) {
 			for (i = 0; i < m; i++) {
-				p = _PROB(x[i] + off, E);
+				p = _PROB(PREDICTOR_INVERSE_LINK(x[i], off), E);
 				if (gsl_isnan(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -4775,7 +4775,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 			for (i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
-				p = _PROB(x[i] + off, E);
+				p = _PROB(PREDICTOR_INVERSE_LINK(x[i], off), E);
 				logll[i] = p + (1.0 - p) * gsl_cdf_poisson_P((unsigned int) y, mu);
 			}
 		}
@@ -6721,8 +6721,7 @@ int loglikelihood_zeroinflated_binomial2(int thread_id, int *UNUSED(lcache_idx),
 	/*
 	 * zeroinflated Binomial : y ~ prob*1[y=0] + (1-prob)*Binomial(n, p), where logit(p) = x, and prob = 1-p^alpha.
 	 */
-#define _PROB(xx) (exp(xx)/(1.0+exp(xx)))
-#define _PROBZERO(xx) (1.0-pow(_PROB(xx), alpha))
+#define _PROBZERO(p_) (1.0-pow(p_, alpha))
 
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
@@ -6740,8 +6739,8 @@ int loglikelihood_zeroinflated_binomial2(int thread_id, int *UNUSED(lcache_idx),
 	if ((int) y == 0) {
 		if (m > 0) {
 			for (i = 0; i < m; i++) {
-				pzero = _PROBZERO(x[i] + off);
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
+				pzero = _PROBZERO(p);
 				if (gsl_isinf(pzero) || gsl_isinf(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -6763,8 +6762,8 @@ int loglikelihood_zeroinflated_binomial2(int thread_id, int *UNUSED(lcache_idx),
 		} else {
 			GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 			for (i = 0; i < -m; i++) {
-				pzero = _PROBZERO(x[i] + off);
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
+				pzero = _PROBZERO(p);
 				if (gsl_isinf(pzero) || gsl_isinf(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -6775,8 +6774,8 @@ int loglikelihood_zeroinflated_binomial2(int thread_id, int *UNUSED(lcache_idx),
 	} else {
 		if (m > 0) {
 			for (i = 0; i < m; i++) {
-				pzero = _PROBZERO(x[i] + off);
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
+				pzero = _PROBZERO(p);
 				if (gsl_isinf(pzero) || gsl_isinf(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -6786,8 +6785,8 @@ int loglikelihood_zeroinflated_binomial2(int thread_id, int *UNUSED(lcache_idx),
 		} else {
 			GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 			for (i = 0; i < -m; i++) {
-				pzero = _PROBZERO(x[i] + off);
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
+				pzero = _PROBZERO(p);
 				if (gsl_isinf(pzero) || gsl_isinf(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -6798,7 +6797,6 @@ int loglikelihood_zeroinflated_binomial2(int thread_id, int *UNUSED(lcache_idx),
 	}
 
 	LINK_END;
-#undef _PROB
 #undef _PROBZERO
 	return GMRFLib_SUCCESS;
 }
@@ -6818,8 +6816,8 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 	/*
 	 * zeroNinflated Binomial : see doc from JS.
 	 */
-#define _P1(xx_) pow(1.0/(1.0+exp(-(xx_))), alpha1)
-#define _P2(xx_) pow(1.0 - 1.0/(1.0+exp(-(xx_))), alpha2)
+#define _P1(p_) pow(p_, alpha1)
+#define _P2(p_) pow(1.0 - (p_), alpha2)
 
 	if (m == 0) {
 		return GMRFLib_SUCCESS;
@@ -6838,9 +6836,9 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 	if ((int) y == 0) {
 		if (m > 0) {
 			for (i = 0; i < m; i++) {
-				p1 = _P1(x[i] + off);
-				p2 = _P2(x[i] + off);
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
+				p1 = _P1(p);
+				p2 = _P2(p);
 				if (ISINF(p1) || ISINF(p2) || ISINF(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -6861,9 +6859,9 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 	} else if ((int) y == (int) n) {
 		if (m > 0) {
 			for (i = 0; i < m; i++) {
-				p1 = _P1(x[i] + off);
-				p2 = _P2(x[i] + off);
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
+				p1 = _P1(p);
+				p2 = _P2(p);
 				if (ISINF(p1) || ISINF(p2) || ISINF(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -6884,9 +6882,9 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 	} else {
 		if (m > 0) {
 			for (i = 0; i < m; i++) {
-				p1 = _P1(x[i] + off);
-				p2 = _P2(x[i] + off);
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
+				p1 = _P1(p);
+				p2 = _P2(p);
 				if (ISINF(p1) || ISINF(p2) || ISINF(p)) {
 					logll[i] = -INLA_REAL_BIG;
 				} else {
@@ -8155,8 +8153,7 @@ int loglikelihood_zeroinflated_betabinomial2(int thread_id, int *UNUSED(lcache_i
 	/*
 	 * zeroinflated BetaBinomial : y ~ prob*1[y=0] + (1-prob)*BetaBinomial(n, p, delta), where logit(p) = x, and prob = 1-p^alpha.
 	 */
-#define _PROB(xx)         (exp(xx)/(1.0+exp(xx)))
-#define _PROBZERO(xx)     (1.0-pow(_PROB(xx), alpha))
+#define _PROBZERO(p_)     (1.0-pow(p_, alpha))
 #define _LOGGAMMA(xx)     LGAMMAfn(xx)
 #define _LOGGAMMA_INT(xx) my_gsl_sf_lnfact(((xx) - 1))
 
@@ -8176,8 +8173,8 @@ int loglikelihood_zeroinflated_betabinomial2(int thread_id, int *UNUSED(lcache_i
 	LINK_INIT;
 	if ((int) y == 0) {
 		for (i = 0; i < m; i++) {
-			pzero = _PROBZERO(x[i] + off);
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
+			pzero = _PROBZERO(p);
 			if (gsl_isinf(pzero) || gsl_isinf(p)) {
 				logll[i] = -INLA_REAL_BIG;
 			} else {
@@ -8191,8 +8188,8 @@ int loglikelihood_zeroinflated_betabinomial2(int thread_id, int *UNUSED(lcache_i
 		}
 	} else {
 		for (i = 0; i < m; i++) {
-			pzero = _PROBZERO(x[i] + off);
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
+			pzero = _PROBZERO(p);
 			if (gsl_isinf(pzero) || gsl_isinf(p)) {
 				logll[i] = -INLA_REAL_BIG;
 			} else {
@@ -8205,7 +8202,6 @@ int loglikelihood_zeroinflated_betabinomial2(int thread_id, int *UNUSED(lcache_i
 	}
 
 	LINK_END;
-#undef _PROB
 #undef _PROBZERO
 #undef _LOGGAMMA
 #undef _LOGGAMMA_INT
