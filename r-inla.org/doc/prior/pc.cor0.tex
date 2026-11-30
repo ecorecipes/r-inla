@@ -37,6 +37,20 @@ This prior for the hyperparameters is specified inside the
     \texttt{hyper = list(<theta> = list(prior="pc.cor0", param=c(<u>,<alpha>)))}
 \end{center}
 
+\subsection*{Positive correlations}
+The prior \texttt{pc.cor0pos} is the same PC prior for a correlation
+$\rho$ in $(0, 1)$, with internal scale $\theta = \text{logit}(\rho)$,
+as for the group model \texttt{exchangeablepos}, where it is the
+default. Its density is
+\begin{displaymath}
+    \pi(\rho) = \lambda \exp(-\lambda \mu(\rho)) \; J(\rho), \qquad 0 < \rho < 1,
+\end{displaymath}
+with $\lambda$ defined through $\text{Prob}(\rho > u) = \alpha$,
+which again gives $\lambda = -\log(\alpha)/\mu(u)$. It is specified as
+\begin{center}
+    \texttt{hyper = list(<theta> = list(prior="pc.cor0pos", param=c(<u>,<alpha>)))}
+\end{center}
+
 \subsection*{Example}
 
 \subsection*{Notes}
