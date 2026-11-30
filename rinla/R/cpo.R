@@ -83,6 +83,8 @@
             idx.fail,
             function(idx, result) {
                 result$.args$control.expert <- list(cpo.manual = TRUE, cpo.idx = idx)
+                ## the manual CPO computation (cpo.manual) is only implemented in classic mode
+                result$.args$inla.mode <- "classic"
                 result$.args$control.mode <- list(
                     result = NULL,
                     fixed = result$.args$control.mode$fixed,
