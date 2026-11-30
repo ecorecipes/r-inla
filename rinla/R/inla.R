@@ -799,19 +799,14 @@
             ))
         }
 
-        if (inla.require("MatrixModels")) {
-            gp$model.matrix <- MatrixModels::model.Matrix(
-                                                 new.fix.formula,
-                                                 data = model.frame(new.fix.formula, data.same.len, na.action = inla.na.action),
-                                                 contrasts.arg = contrasts, sparse = TRUE
-                                             )
-        } else {
-            gp$model.matrix <- model.matrix(
-                new.fix.formula,
-                data = model.frame(new.fix.formula, data.same.len, na.action = inla.na.action),
-                contrasts.arg = contrasts
-            )
-        }
+        ## base R's model.matrix() in all cases: MatrixModels::model.Matrix(sparse = TRUE), that is
+        ## Matrix's sparse.model.matrix(), gets numeric-by-factor interactions wrong under contrasts
+        ## with several non-zeros per level (contr.sum, contr.helmert) and crashes R under contr.poly
+        gp$model.matrix <- model.matrix(
+            new.fix.formula,
+            data = model.frame(new.fix.formula, data.same.len, na.action = inla.na.action),
+            contrasts.arg = contrasts
+        )
         ## as NA's in factors are not set to zero in
         ## 'inla.na.action'. Do that here if the strategy is 'inla',
         ## otherwise signal an error.
