@@ -136,12 +136,13 @@ void dtweedie2(int n, double y, double *mu, double phi, double p, double *ldens)
 	dtweedie_cache2_tp *c = cache[id];
 
 	double cc = alpha * log(p1) - log(p2);
-	double jmax = DMAX(10.0, pow(y, p2) / (phi * p2));
+	double jstar = pow(y, p2) / (phi * p2);		       /* the index of the largest term */
+	double jmax = DMAX(10.0, jstar);
 	double logz = -alpha * ly - a1 * log(phi) + cc;
 
-	// lower and upper bound in the sum
+	// lower and upper bound in the sum, relative to the largest term, which is about a1 * jstar
 	cc = logz + a1 + alpha * log(-alpha);
-	double w = a1 * jmax;
+	double w = a1 * jstar;
 	int jj = jmax;
 	int inc = TWEEDIE_INC;
 
