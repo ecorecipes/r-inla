@@ -459,10 +459,11 @@
         ## add fake response in the last column
         response <- cbind(IDX = ind, y.orig, 0)
         stopifnot(ncol(response) == 2 + 9)
-        ## remove entries with NA's in c_i's
+        ## remove entries with NA's in all c_i's, and convert the remaining NA's to 0 (as documented)
         col.y <- 2:10
-        na.y <- apply(response[, col.y, drop = FALSE], 1, function(x) anyNA(x))
+        na.y <- apply(response[, col.y, drop = FALSE], 1, function(x) all(is.na(x)))
         response <- response[!na.y, , drop = FALSE]
+        response[, col.y][is.na(response[, col.y])] <- 0
         col.y <- 2:11
         col.idx <- 1
         Y <- response[, col.y, drop = FALSE]
