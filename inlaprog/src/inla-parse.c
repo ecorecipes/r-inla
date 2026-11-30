@@ -3228,8 +3228,8 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
-			mb->theta_tag[mb->ntheta] = inla_make_tag("Parameter p for gpoisson", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("Parameter p_intern for gpoisson", mb->ds);
+			mb->theta_tag[mb->ntheta] = inla_make_tag("Parameter p_intern for gpoisson", mb->ds);
+			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("Parameter p for gpoisson", mb->ds);
 			GMRFLib_sprintf(&msg, "%s-parameter1", secname);
 			mb->theta_dir[mb->ntheta] = msg;
 
@@ -4698,7 +4698,7 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 				mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 				mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
-				GMRFLib_sprintf(&ctmp, "beta%1d for ggaussian%1s observations", i + 1, suff);
+				GMRFLib_sprintf(&ctmp, "beta%1d for ggaussian%s observations", i + 1, suff);
 				mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, i);
@@ -4985,7 +4985,7 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 				mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 				mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
-				GMRFLib_sprintf(&ctmp, "beta%1d for 0poisson%1s observations", i + 1, suff);
+				GMRFLib_sprintf(&ctmp, "beta%1d for 0poisson%s observations", i + 1, suff);
 				mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, i);
@@ -5094,7 +5094,7 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 				mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 				mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
-				GMRFLib_sprintf(&ctmp, "beta%1d for 1poisson%1s observations", i + 1, suff);
+				GMRFLib_sprintf(&ctmp, "beta%1d for 1poisson%s observations", i + 1, suff);
 				mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, i);
@@ -5203,7 +5203,7 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 				mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 				mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
-				GMRFLib_sprintf(&ctmp, "beta%1d for 0binomial%1s observations", i + 1, suff);
+				GMRFLib_sprintf(&ctmp, "beta%1d for 0binomial%s observations", i + 1, suff);
 				mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, i);
@@ -5305,9 +5305,9 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
 			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 
-			GMRFLib_sprintf(&ctmp, "size_internal for 0nbinomial%1s observations", suff);
+			GMRFLib_sprintf(&ctmp, "size_internal for 0nbinomial%s observations", suff);
 			mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
-			GMRFLib_sprintf(&ctmp, "size for 0nbinomial%1s observations", suff);
+			GMRFLib_sprintf(&ctmp, "size for 0nbinomial%s observations", suff);
 			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
@@ -5364,7 +5364,7 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 				mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 				mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
-				GMRFLib_sprintf(&ctmp, "beta%1d for 0nbinomial%1s observations", i, suff);
+				GMRFLib_sprintf(&ctmp, "beta%1d for 0nbinomial%s observations", i, suff);
 				mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, off + i);
@@ -6146,8 +6146,8 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 				mb->theta_tag[mb->ntheta] = inla_make_tag("log alpha for qloglogisticsurv observations", mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("alpha for qloglogisticsurv observations", mb->ds);
 			} else {
-				mb->theta_tag[mb->ntheta] = inla_make_tag("log alpha for qloglogisticsurv observations", mb->ds);
-				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("alpha for qloglogisticsurv observations", mb->ds);
+				mb->theta_tag[mb->ntheta] = inla_make_tag("log alpha for loglogisticsurv observations", mb->ds);
+				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("alpha for loglogisticsurv observations", mb->ds);
 			}
 			GMRFLib_sprintf(&msg, "%s-parameter", secname);
 			mb->theta_dir[mb->ntheta] = msg;
