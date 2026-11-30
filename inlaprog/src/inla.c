@@ -5358,7 +5358,8 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 					val += PRIOR_EVAL(mb->f_prior[i][k + j], &gam);
 				}
 			}
-			_SET_GROUP_RHO(mb->f_ntheta[i]);
+			// the group's hyperparameters come after the Wishart's and all the gammas, fixed or not
+			_SET_GROUP_RHO(k + INTSLOPE_MAXTHETA);
 
 			inla_intslope_arg_tp *arg = (inla_intslope_arg_tp *) mb->f_Qfunc_arg_orig[i];
 
