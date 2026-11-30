@@ -6816,7 +6816,9 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 					    double *UNUSED(x_vec), double *UNUSED(y_cdf), void *arg)
 {
 	/*
-	 * zeroNinflated Binomial : see doc from JS.
+	 * zeroNinflated Binomial : see doc from JS. With probability p1 * p2 a binomial, (1 - p1) * p2 zero, p1 * (1 - p2) n; the
+	 * remaining event (1 - p1) * (1 - p2) is not part of the model, so condition on it not happening, which divides by
+	 * 1 - (1 - p1) * (1 - p2) = p1 + p2 - p1 * p2.
 	 */
 #define _P1(p_) pow(p_, alpha1)
 #define _P2(p_) pow(1.0 - (p_), alpha2)
@@ -6853,6 +6855,7 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 						// y, p, (unsigned int) n));
 						logll[i] = GMRFLib_logsum(logA, logB);
 					}
+					logll[i] -= LOG_1mp((1.0 - p1) * (1.0 - p2));
 				}
 			}
 		} else {
@@ -6876,6 +6879,7 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 						// y, p, (unsigned int) n));
 						logll[i] = GMRFLib_logsum(logA, logB);
 					}
+					logll[i] -= LOG_1mp((1.0 - p1) * (1.0 - p2));
 				}
 			}
 		} else {
@@ -6891,6 +6895,7 @@ int loglikelihood_zero_n_inflated_binomial2(int thread_id, int *UNUSED(lcache_id
 					logll[i] = -INLA_REAL_BIG;
 				} else {
 					logll[i] = LOG_p(p1) + LOG_p(p2) + res.val + y * LOG_p(p) + (n - y) * LOG_1mp(p);
+					logll[i] -= LOG_1mp((1.0 - p1) * (1.0 - p2));
 				}
 			}
 		} else {
