@@ -2789,11 +2789,7 @@ int loglikelihood_poisson(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 
 			if (unlikely(ISZERO(E * lambda))) {
-				if (ISZERO(y)) {
-					logll[i] = 1.0;
-				} else {
-					Assert(ISNONZERO(y));
-				}
+				logll[i] = 1.0;		       /* mean 0: P(Y <= y) = 1 for y >= 0 */
 			} else {
 				double mean = E * lambda;
 
@@ -3806,7 +3802,7 @@ int loglikelihood_0binomial(int thread_id, int *UNUSED(lcache_idx), double *REST
 	if (ISZERO(y) && ISZERO(n)) {
 		double val = (m > 0 ? 0.0 : 1.0);
 
-		for (int i = 0; i < m; i++) {
+		for (int i = 0; i < IABS(m); i++) {
 			logll[i] = val;
 		}
 		return GMRFLib_SUCCESS;
@@ -3891,7 +3887,7 @@ int loglikelihood_0binomialS(int thread_id, int *UNUSED(lcache_idx), double *RES
 	if (ISZERO(y) && ISZERO(n)) {
 		double val = (m > 0 ? 0.0 : 1.0);
 
-		for (int i = 0; i < m; i++) {
+		for (int i = 0; i < IABS(m); i++) {
 			logll[i] = val;
 		}
 		return GMRFLib_SUCCESS;
@@ -3970,7 +3966,7 @@ int loglikelihood_binomialmix(int thread_id, int *UNUSED(lcache_idx), double *RE
 	if (ISZERO(y) && ISZERO(n)) {
 		double val = (m > 0 ? 0.0 : 1.0);
 
-		for (int i = 0; i < m; i++) {
+		for (int i = 0; i < IABS(m); i++) {
 			logll[i] = val;
 		}
 		return GMRFLib_SUCCESS;
@@ -4288,11 +4284,7 @@ int loglikelihood_cenpoisson2(int thread_id, int *UNUSED(lcache_idx), double *RE
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (ISZERO(mu)) {
-				if (ISZERO(iy)) {
-					logll[i] = 1.0;
-				} else {
-					Assert(ISNONZERO(iy));
-				}
+				logll[i] = 1.0;		       /* mean 0: P(Y <= y) = 1 for y >= 0 */
 			} else {
 				if (int_low < 0) {
 					logll[i] = gsl_cdf_poisson_P((unsigned int) iy, mu);
@@ -4356,11 +4348,7 @@ int loglikelihood_cenpoisson(int thread_id, int *UNUSED(lcache_idx), double *RES
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (ISZERO(mu)) {
-				if (ISZERO(iy)) {
-					logll[i] = 1.0;
-				} else {
-					Assert(ISNONZERO(iy));
-				}
+				logll[i] = 1.0;		       /* mean 0: P(Y <= y) = 1 for y >= 0 */
 			} else {
 				if (iy < int_low || (int_high >= 0 && iy > int_high)) {
 					logll[i] = gsl_cdf_poisson_P((unsigned int) iy, mu);
