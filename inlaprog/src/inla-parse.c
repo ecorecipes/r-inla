@@ -4942,6 +4942,10 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			ds->data_observations.link_simple_invlinkfunc = link_cloglog;
 		} else if (!strcasecmp(link_simple, "LOGIT")) {
 			ds->data_observations.link_simple_invlinkfunc = link_logit;
+		} else if (!strcasecmp(link_simple, "CAUCHIT")) {
+			ds->data_observations.link_simple_invlinkfunc = link_cauchit;
+		} else if (!strcasecmp(link_simple, "CCLOGLOG")) {
+			ds->data_observations.link_simple_invlinkfunc = link_ccloglog;
 		} else {
 			GMRFLib_sprintf(&msg, "%s: 0poisson(S) likelihood: no valid link.simple[%s]", secname, link_simple);
 			inla_error_general(msg);
@@ -5051,6 +5055,10 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			ds->data_observations.link_simple_invlinkfunc = link_cloglog;
 		} else if (!strcasecmp(link_simple, "LOGIT")) {
 			ds->data_observations.link_simple_invlinkfunc = link_logit;
+		} else if (!strcasecmp(link_simple, "CAUCHIT")) {
+			ds->data_observations.link_simple_invlinkfunc = link_cauchit;
+		} else if (!strcasecmp(link_simple, "CCLOGLOG")) {
+			ds->data_observations.link_simple_invlinkfunc = link_ccloglog;
 		} else {
 			GMRFLib_sprintf(&msg, "%s: 1poisson(S) likelihood: no valid link.simple[%s]", secname, link_simple);
 			inla_error_general(msg);
@@ -5160,6 +5168,10 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			ds->data_observations.link_simple_invlinkfunc = link_cloglog;
 		} else if (!strcasecmp(link_simple, "LOGIT")) {
 			ds->data_observations.link_simple_invlinkfunc = link_logit;
+		} else if (!strcasecmp(link_simple, "CAUCHIT")) {
+			ds->data_observations.link_simple_invlinkfunc = link_cauchit;
+		} else if (!strcasecmp(link_simple, "CCLOGLOG")) {
+			ds->data_observations.link_simple_invlinkfunc = link_ccloglog;
 		} else {
 			GMRFLib_sprintf(&msg, "%s: 0binomial(S) likelihood: no valid link.simple[%s]", secname, link_simple);
 			inla_error_general(msg);
@@ -5269,6 +5281,10 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			ds->data_observations.link_simple_invlinkfunc = link_cloglog;
 		} else if (!strcasecmp(link_simple, "LOGIT")) {
 			ds->data_observations.link_simple_invlinkfunc = link_logit;
+		} else if (!strcasecmp(link_simple, "CAUCHIT")) {
+			ds->data_observations.link_simple_invlinkfunc = link_cauchit;
+		} else if (!strcasecmp(link_simple, "CCLOGLOG")) {
+			ds->data_observations.link_simple_invlinkfunc = link_ccloglog;
 		} else {
 			GMRFLib_sprintf(&msg, "%s: 0nbinomial(S) likelihood: no valid link.simple[%s]", secname, link_simple);
 			inla_error_general(msg);
