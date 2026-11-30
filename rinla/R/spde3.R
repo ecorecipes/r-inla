@@ -586,8 +586,8 @@ inla.spde3.matern <-
 
         spde <-
             inla.spde3.generic(
-                M0 = M0, M1 = M1, M2 = M2,
-                B0 = B.phi0, B1 = B.phi1, B2 = 1,
+                M0 = M0, M1 = M1, M2 = M2, M3 = M0 * 0,
+                B0 = B.phi0, B1 = B.phi1, B2 = 1, B3 = 0,
                 theta.mu = param$theta.prior.mean,
                 theta.Q = param$theta.prior.prec,
                 transform = "identity",
@@ -756,8 +756,8 @@ inla.spde3.iheat <-
         
         spde <-
             inla.spde3.generic(
-                M0 = M0, M1 = M1, M2 = M2,
-                B0 = B.phi0, B1 = B.phi1, B2 = 1,
+                M0 = M0, M1 = M1, M2 = M2, M3 = M0 * 0,
+                B0 = B.phi0, B1 = B.phi1, B2 = 1, B3 = 0,
                 theta.mu = param$theta.prior.mean,
                 theta.Q = param$theta.prior.prec,
                 transform = "identity",

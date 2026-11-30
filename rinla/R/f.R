@@ -179,7 +179,7 @@
                 spde3.prefix = NULL,
 
                 #' @param spde3.transform Internal use only
-                spde3.transform = c("logit", "log", "identity"),
+                spde3.transform = c("logit", "log", "identity", "shiftedlog", "oldlogit"),
 
                 #' @param mean.linear Prior mean for `model="linear"`
                 mean.linear = inla.set.control.fixed.default()$mean,
