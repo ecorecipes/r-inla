@@ -12104,7 +12104,7 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->f_N[mb->nf] = 2 * nn;
 			mb->f_rankdef[mb->nf] = 0.0;	       /* default */
 			if (mb->verbose) {
-				for (i = 0; i < IMIN(PREVIEW, mb->f_graph[mb->nf]->n); i++) {
+				for (i = 0; i < IMIN(PREVIEW, nn); i++) {
 					printf("\t\t\tC(%1d,%1d) = %g\n", i, i, arg->tab->Qfunc(thread_id, i, i, NULL, arg->tab->Qfunc_arg));
 				}
 			}
