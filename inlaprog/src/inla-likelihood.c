@@ -1095,7 +1095,8 @@ int loglikelihood_gaussian(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	static double log_prec_limit = 0;
 	if (!log_prec_limit) {
-		log_prec_limit = -log(INLA_REAL_SMALL);
+		// 1/prec_offset is zero if 1/prec_offset < DBL_EPSILON, as documented
+		log_prec_limit = -log(DBL_EPSILON);
 	}
 
 	inla_llik_data_gaussian_tp *p = &(ds->data_observations.data_gaussian[numa][idx]);
