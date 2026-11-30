@@ -198,6 +198,7 @@
                 of = NULL,
 
                 #' @param precision The precision for the artificial noise added when creating a copy of a model and others.
+                #' (For `besag2`, `fgn2`, `clinear` and `logdist` the default is `exp(14)`.)
                 precision = 10^8,
 
                 #' @param range A vector of size two giving the lower and
@@ -445,6 +446,11 @@
 
     if (!inla.one.of(model, c("copy", "clinear", "mec", "meb"))) {
         stopifnot(missing(range))
+    }
+
+    if (missing(precision) && inla.one.of(model, c("besag2", "fgn2", "clinear", "logdist"))) {
+        ## for these models, the default is the one of the inla program
+        precision <- NULL
     }
 
     if (!missing(same.as) && !is.null(same.as) && model != "copy") {
