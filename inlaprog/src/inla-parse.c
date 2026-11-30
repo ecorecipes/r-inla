@@ -10235,6 +10235,8 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 
 			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
 			mb->theta_map[mb->ntheta] = map_exp;
+			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
+			mb->theta_map_arg[mb->ntheta] = NULL;
 			mb->ntheta++;
 			ds->link_ntheta++;
 		}
