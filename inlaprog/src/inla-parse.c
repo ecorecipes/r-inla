@@ -2080,8 +2080,9 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			}
 		}
 
-		Free(ds->data_observations.y);
-		Free(ds->data_observations.nb);
+		// still in use. do not free (quantile link)
+		// Free(ds->data_observations.y);
+		// Free(ds->data_observations.nb);
 	}
 		break;
 
