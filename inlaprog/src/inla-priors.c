@@ -2274,7 +2274,7 @@ double priorfunc_gamma(double *x, double *parameters)
 			Assert(*x >= 0.0);
 		} else if (*x == 0.0) {
 			if (a == 1.0) {
-				return 1.0 / b;
+				return -log(b);	       /* log-density */
 			} else {
 				GMRFLib_ASSERT(0 == 1, GMRFLib_ESNH);
 			}
