@@ -1576,7 +1576,7 @@
                     }
                     ## warning(paste("inla: I do not think `n' is required to give...; compute n=", n))
 
-                    N <- inla.model.properties(gp$random.spec[[r]]$model, "latent")$aug.factor * n
+                    N <- inla.model.aug.factor(gp$random.spec[[r]]) * n
                     replicate <- gp$random.spec[[r]]$replicate
                     if (is.null(replicate)) {
                         replicate <- rep(1, length(xx))
@@ -1874,7 +1874,7 @@
                 ## EXTRACONSTR
 
                 if (inla.model.properties(gp$random.spec[[r]]$model, "latent")$augmented) {
-                    fac <- inla.model.properties(gp$random.spec[[r]]$model, "latent")$aug.factor
+                    fac <- inla.model.aug.factor(gp$random.spec[[r]])
                     con <- inla.model.properties(gp$random.spec[[r]]$model, "latent")$aug.constr
 
                     ## this is a very special case that we need to handle here, as 'aug.constr'
@@ -1966,11 +1966,11 @@
                     e <- gp$random.spec[[r]]$extraconstr$e
 
                     if ((gp$random.spec[[r]]$model != "rgeneric") && (gp$random.spec[[r]]$model != "cgeneric") &&
-                        (ncol(A) != inla.model.properties(gp$random.spec[[r]]$model, "latent")$aug.factor * n)) {
+                        (ncol(A) != inla.model.aug.factor(gp$random.spec[[r]]) * n)) {
                         stop(paste(
                             "\n\tncol in matrix A(extraconstr) does not correspont to the length of f:",
                             ncol(A),
-                            inla.model.properties(gp$random.spec[[r]]$model, "latent")$aug.factor * n
+                            inla.model.aug.factor(gp$random.spec[[r]]) * n
                         ))
                     }
 
