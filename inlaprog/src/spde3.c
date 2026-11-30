@@ -119,32 +119,29 @@ int inla_spde3_build_model(int UNUSED(thread_id), inla_spde3_tp **smodel, const 
 
 	if (model->M[3]) {
 		/*
-		 * add the graph-contributions for the \sum_k d_k M_ki M_kj = \sum_k d_k M^T_ik M_kj - term for M^(3). M^(3) is non-symmetric.  the graph is
-		 * row-wise, so g->nnbs[i] is the number of neighours to row i. so M_ki is M^T_ik.
+		 * add the graph-contributions for the \sum_k d_k M_ki M_kj - term for M^(3), which is n3 x n and non-symmetric: for each
+		 * row k, all pairs of its non-zero columns. the graph of M^(3) is row-wise and leaves out the diagonal M_kk, which
+		 * exists only if k < n.
 		 */
-		int j, jj, k, kk;
-		GMRFLib_graph_tp *g = model->M3transpose->graph;
 		GMRFLib_graph_tp *gg = model->M[3]->graph;
+		int *cols = Calloc(model->n + 1, int);
 
-		for (i = 0; i < model->n3; i++) {
-			// case k = i. then we get M_ii*M_ij, so we need to add all M3-neighbours to i.
-			for (kk = 0; kk < gg->nnbs[i]; kk++) {
-				j = gg->nbs[i][kk];
-				GMRFLib_ged_add(ged, i, j);
+		for (int k = 0; k < model->n3; k++) {
+			int ncols = 0;
+
+			if (k < model->n && GMRFLib_matrix_get(k, k, model->M[3]) != 0.0) {
+				cols[ncols++] = k;
 			}
-			// case i ~ k
-			for (kk = 0; kk < g->nnbs[i]; kk++) {
-				k = g->nbs[i][kk];
-				// we have now M_ik, and k != i. then we need to add j for which j = k ...
-				j = k;
-				GMRFLib_ged_add(ged, i, j);
-				// ... and then all M3-neighbours to k
-				for (jj = 0; jj < gg->nnbs[k]; jj++) {
-					j = gg->nbs[k][jj];
-					GMRFLib_ged_add(ged, i, j);
+			for (int kk = 0; kk < gg->nnbs[k]; kk++) {
+				cols[ncols++] = gg->nbs[k][kk];
+			}
+			for (int a = 0; a < ncols; a++) {
+				for (int b = a; b < ncols; b++) {
+					GMRFLib_ged_add(ged, cols[a], cols[b]);
 				}
 			}
 		}
+		Free(cols);
 	}
 
 	GMRFLib_ged_build(&(model->graph), ged);
