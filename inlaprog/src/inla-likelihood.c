@@ -4136,7 +4136,7 @@ double inla_poisson_interval(double mean, int ifrom, int ito)
 		if (ifrom == 0) {
 			prob_sum = 1.0;
 		} else {
-			prob_sum = 1.0 - gsl_cdf_poisson_P((unsigned int) (ifrom - 1), mean);
+			prob_sum = gsl_cdf_poisson_Q((unsigned int) (ifrom - 1), mean);
 		}
 	} else {
 		Assert(ito >= ifrom);
@@ -4147,6 +4147,17 @@ double inla_poisson_interval(double mean, int ifrom, int ito)
 		}
 	}
 	return (prob_sum);
+}
+
+double inla_poisson_interval_diff(double mean, double ifrom, double ito)
+{
+	// Compute Prob(ifrom <= Y <= ito) for the poisson with given mean and a finite interval, as the difference of the cdf's,
+	// or above the mean, where both cdf's are close to one and their difference cancels, as the difference of the upper tails.
+	if (ifrom - 1.0 >= mean) {
+		return gsl_cdf_poisson_Q((unsigned int) (ifrom - 1L), mean) - gsl_cdf_poisson_Q((unsigned int) ito, mean);
+	} else {
+		return gsl_cdf_poisson_P((unsigned int) ito, mean) - gsl_cdf_poisson_P((unsigned int) (ifrom - 1L), mean);
+	}
 }
 
 double inla_negative_binomial_interval(double size, double mu, int y_from, int y_to)
@@ -4165,7 +4176,7 @@ double inla_negative_binomial_interval(double size, double mu, int y_from, int y
 		if (y_from == 0) {
 			p_sum = 1.0;
 		} else {
-			p_sum = 1.0 - gsl_cdf_negative_binomial_P((unsigned int) (y_from - 1), prob, size);
+			p_sum = gsl_cdf_negative_binomial_Q((unsigned int) (y_from - 1), prob, size);
 		}
 	} else {
 		Assert(y_to >= y_from);
@@ -4358,8 +4369,7 @@ int loglikelihood_zeroinflated_cenpoisson0(int thread_id, int *UNUSED(lcache_idx
 				p0 = exp(-mu);
 				fac = (1.0 - p) / (1.0 - p0);
 				if (y >= interval[0] && y <= interval[1]) {
-					logll[i] = log(fac) + log(gsl_cdf_poisson_P((unsigned int) interval[1], mu)
-								  - gsl_cdf_poisson_P((unsigned int) (interval[0] - 1L), mu));
+					logll[i] = log(fac) + log(inla_poisson_interval_diff(mu, interval[0], interval[1]));
 				} else {
 					logll[i] = log(fac) + y * log(mu) - mu - normc;
 				}
@@ -4434,8 +4444,7 @@ int loglikelihood_zeroinflated_cenpoisson1(int thread_id, int *UNUSED(lcache_idx
 			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
-				logll[i] = log((1.0 - p) * (gsl_cdf_poisson_P((unsigned int) interval[1], mu)
-							    - gsl_cdf_poisson_P((unsigned int) (interval[0] - 1L), mu)));
+				logll[i] = log((1.0 - p) * inla_poisson_interval_diff(mu, interval[0], interval[1]));
 			}
 		} else {
 			for (int i = 0; i < m; i++) {

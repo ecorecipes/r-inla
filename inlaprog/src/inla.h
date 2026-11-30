@@ -1955,6 +1955,7 @@ double inla_logcdf_normal_fast(double x);
 double inla_logitcdf_normal(double x);
 double inla_negative_binomial_interval(double size, double mu, int y_from, int y_to);
 double inla_poisson_interval(double lambda, int y_from, int y_to);
+double inla_poisson_interval_diff(double mean, double ifrom, double ito);
 double inla_sn_intercept(double intern_quantile, double skew);
 double inla_update_density(double *theta, inla_update_tp * arg);
 double link_bgev(int thread_id, double x, map_arg_tp typ, void *param, double *cov);
