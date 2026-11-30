@@ -131,7 +131,8 @@ inla.set.hyper <- function(
         if (!is.null(hyper)) {
             ## find idx in the given one
             idx <- which(names(hyper) == paste("theta", ih, sep = ""))
-            if (length(idx) == 0L && nhyper == 1L) {
+            if (length(idx) == 0L && ih == 1L) {
+                ## `theta' is the first hyperparameter, as `theta1'
                 idx <- which(names(hyper) == "theta")
             }
             if (length(idx) == 0L) {
