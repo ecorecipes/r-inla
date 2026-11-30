@@ -6406,6 +6406,8 @@ int GMRFLib_ai_vb_correct_variance_preopt(int thread_id,
 		GMRFLib_free_problem(ai_store->problem);
 		ai_store->problem = problem;
 		Memcpy(problem->mean_constr, mean_constr, graph->n * sizeof(double));
+		// also the mode where GMRFLib_preopt_predictor_moments() reads it (no fixed nodes here)
+		Memcpy(problem->sub_mean_constr, mean_constr, graph->n * sizeof(double));
 		for (int i = 0; i < graph->n; i++) {
 			if (density[i][dens_count]) {
 				GMRFLib_density_new_user_stdev(density[i][dens_count], sd_prev[i]);
