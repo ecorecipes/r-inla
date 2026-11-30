@@ -5278,7 +5278,8 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 		const char *suff = Strdup((ds->data_id == L_0NBINOMIAL ? "" : "S"));
 		ds->data_nfixed = Calloc(NBINOMIAL0_MAXTHETA + 1, int);
 
-		ds->data_nprior = Calloc(NBINOMIAL0_MAXTHETA, Prior_tp);
+		// the size and NBINOMIAL0_MAXTHETA betas
+		ds->data_nprior = Calloc(NBINOMIAL0_MAXTHETA + 1, Prior_tp);
 		ds->data_observations.nbinomial0_beta = Calloc(NBINOMIAL0_MAXTHETA, double **);
 
 		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL0"), log(10.0));
@@ -5337,7 +5338,8 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 
 		off++;
 		for (i = 0; i < ds->data_observations.nbinomial0_nbeta; i++) {
-			GMRFLib_sprintf(&ctmp, "INITIAL%1d", i);
+			// the betas come after the size, as for FIXED and the prior
+			GMRFLib_sprintf(&ctmp, "INITIAL%1d", off + i);
 			tmp = iniparser_getdouble(ini, inla_string_join(secname, ctmp), 0.0);	/* YES! */
 
 			GMRFLib_sprintf(&ctmp, "FIXED%1d", off + i);
@@ -5365,7 +5367,7 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 				mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 				mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
 
-				GMRFLib_sprintf(&ctmp, "beta%1d for 0nbinomial%1s observations", i, suff);
+				GMRFLib_sprintf(&ctmp, "beta%1d for 0nbinomial%1s observations", i + 1, suff);
 				mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, off + i);
