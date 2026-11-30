@@ -328,7 +328,7 @@ inla.parse.Bmatrix.test <- function() {
         if (is.null(ord)) {
             stop(paste("For link-model:", lmod, ", 'order' must be specified."))
         }
-        cat("link.order = ", ord, "\n", file = file, append = TRUE)
+        cat("link.order = ", as.integer(ord), "\n", file = file, append = TRUE)
         ## special
         if (ord > 1L && length(control$control.link$hyper$theta2$param) == 2L) {
             par <- control$control.link$hyper$theta2$param
@@ -349,7 +349,7 @@ inla.parse.Bmatrix.test <- function() {
             (inla.one.of(lmod, c("logoffset")) && all(variant != c(0, 1)))) {
             stop(paste("For link-model:", lmod, ", the argument variant must be 0 or 1,  not", variant))
         }
-        cat("link.variant = ", variant, "\n", file = file, append = TRUE)
+        cat("link.variant = ", as.integer(variant), "\n", file = file, append = TRUE)
     } else {
         if (!is.null(variant)) {
             stop(paste("For link-model:", lmod, ", the argument 'variant' is not used and must be NULL."))
@@ -610,11 +610,11 @@ inla.parse.Bmatrix.test <- function() {
         cat("ncol = ", as.integer(random.spec$ncol), "\n", sep = " ", file = file, append = TRUE)
 
         if (!is.null(random.spec$bvalue)) {
-            cat("bvalue = ", random.spec$bvalue, "\n", sep = " ", file = file, append = TRUE)
+            cat("bvalue = ", as.integer(random.spec$bvalue), "\n", sep = " ", file = file, append = TRUE)
         }
         if (inla.one.of(random.spec$model, c("matern2d", "matern2dx2part0", "matern2dx2p1"))) {
             if (!is.null(random.spec$nu)) {
-                cat("nu = ", random.spec$nu, "\n", sep = " ", file = file, append = TRUE)
+                cat("nu = ", as.integer(random.spec$nu), "\n", sep = " ", file = file, append = TRUE)
             }
         }
     } else {
@@ -655,7 +655,7 @@ inla.parse.Bmatrix.test <- function() {
     }
 
     if (inla.one.of(random.spec$model, "scopy")) {
-        cat("scopy.n = ", random.spec$control.scopy$n, "\n", sep = " ", file = file, append = TRUE)
+        cat("scopy.n = ", as.integer(random.spec$control.scopy$n), "\n", sep = " ", file = file, append = TRUE)
 
         file.scopy.z <- inla.tempfile(tmpdir = data.dir)
         xx <- as.double(random.spec$control.scopy$covariate)
@@ -675,7 +675,7 @@ inla.parse.Bmatrix.test <- function() {
         cat("cyclic = ", as.numeric(random.spec$cyclic), "\n", sep = " ", file = file, append = TRUE)
     }
     if (!is.null(random.spec$season.length)) {
-        cat("season = ", random.spec$season.length, "\n", sep = " ", file = file, append = TRUE)
+        cat("season = ", as.integer(random.spec$season.length), "\n", sep = " ", file = file, append = TRUE)
     }
     if (!is.null(random.spec$graph)) {
         gfile <- inla.write.graph(random.spec$graph, filename = inla.tempfile())
@@ -899,8 +899,8 @@ inla.parse.Bmatrix.test <- function() {
         inla.write.fmesher.file(M.matrix, filename = file.M)
         file.M <- gsub(data.dir, "$inladatadir", file.M, fixed = TRUE)
         cat("intslope.def = ", file.M, "\n", append = TRUE, sep = " ", file = file)
-        cat("intslope.nsubject = ", max(random.spec$args.intslope$subject), "\n", append = TRUE, sep = " ", file = file)
-        cat("intslope.nstrata = ", max(random.spec$args.intslope$strata), "\n", append = TRUE, sep = " ", file = file)
+        cat("intslope.nsubject = ", as.integer(max(random.spec$args.intslope$subject)), "\n", append = TRUE, sep = " ", file = file)
+        cat("intslope.nstrata = ", as.integer(max(random.spec$args.intslope$strata)), "\n", append = TRUE, sep = " ", file = file)
     }
 
     if (!is.null(random.spec$rankdef)) {
@@ -1032,7 +1032,7 @@ inla.parse.Bmatrix.test <- function() {
     }
 
     if (inla.one.of(random.spec$model, c("ar", "fgn", "fgn2", "iidkd"))) {
-        cat("order = ", random.spec$order, "\n", append = TRUE, sep = " ", file = file)
+        cat("order = ", as.integer(random.spec$order), "\n", append = TRUE, sep = " ", file = file)
     }
 
     if (is.numeric(random.spec$vb.correct)) {
@@ -1177,7 +1177,7 @@ inla.parse.Bmatrix.test <- function() {
         cat("cpo.diff = ", inla.spec$cpo.diff, "\n", sep = " ", file = file, append = TRUE)
     }
     if (!is.null(inla.spec$npoints)) {
-        cat("n.points = ", inla.spec$npoints, "\n", sep = " ", file = file, append = TRUE)
+        cat("n.points = ", as.integer(inla.spec$npoints), "\n", sep = " ", file = file, append = TRUE)
     }
     if (!is.null(inla.spec$cutoff)) {
         cat("cutoff = ", inla.spec$cutoff, "\n", sep = " ", file = file, append = TRUE)
@@ -1197,7 +1197,7 @@ inla.parse.Bmatrix.test <- function() {
         if (!(inla.spec$stencil %in% c(5, 7))) {
             inla.spec$stencil <- 5
         }
-        cat("stencil = ", inla.spec$stencil, "\n", sep = " ", file = file, append = TRUE)
+        cat("stencil = ", as.integer(inla.spec$stencil), "\n", sep = " ", file = file, append = TRUE)
     }
     if (!is.null(inla.spec$diagonal) && inla.spec$diagonal >= 0.0) {
         cat("diagonal = ", inla.spec$diagonal, "\n", sep = " ", file = file, append = TRUE)
@@ -1274,11 +1274,11 @@ inla.parse.Bmatrix.test <- function() {
     cat("control.vb.hessian.strategy = ", hessian.strategy, "\n", file = file, append = TRUE)
 
     lim <- inla.spec$control.vb$f.enable.limit
-    cat("control.vb.f.enable.limit.mean = ", lim[1], "\n", file = file, append = TRUE)
-    cat("control.vb.f.enable.limit.variance = ", lim[2], "\n", file = file, append = TRUE)
-    cat("control.vb.f.enable.limit.mean.max = ", lim[3], "\n", file = file, append = TRUE)
-    cat("control.vb.f.enable.limit.variance.max = ", lim[4], "\n", file = file, append = TRUE)
-    cat("control.vb.iter.max = ", inla.spec$control.vb$iter.max, "\n", file = file, append = TRUE)
+    cat("control.vb.f.enable.limit.mean = ", as.integer(lim[1]), "\n", file = file, append = TRUE)
+    cat("control.vb.f.enable.limit.variance = ", as.integer(lim[2]), "\n", file = file, append = TRUE)
+    cat("control.vb.f.enable.limit.mean.max = ", as.integer(lim[3]), "\n", file = file, append = TRUE)
+    cat("control.vb.f.enable.limit.variance.max = ", as.integer(lim[4]), "\n", file = file, append = TRUE)
+    cat("control.vb.iter.max = ", as.integer(inla.spec$control.vb$iter.max), "\n", file = file, append = TRUE)
     cat("control.vb.emergency = ", abs(inla.spec$control.vb$emergency), "\n", file = file, append = TRUE)
     stopifnot(abs(inla.spec$control.vb$emergency) > 0)
 
@@ -1467,7 +1467,7 @@ inla.parse.Bmatrix.test <- function() {
     inla.write.boolean.field("gcpo.verbose", gcpo$verbose, file)
     inla.write.boolean.field("gcpo.correct.hyperpar", gcpo$correct.hyperpar, file)
     inla.write.boolean.field("gcpo.remove.fixed", gcpo$remove.fixed, file)
-    overlap <- max(0, as.integer(gcpo$min.overlap))
+    overlap <- as.integer(max(0, as.integer(gcpo$min.overlap)))
     cat("gcpo.min.overlap =", overlap, "\n", file = file, append = TRUE)
     cat("gcpo.epsilon =", max(0, gcpo$epsilon), "\n", file = file, append = TRUE)
     cat("gcpo.prior.diagonal =", max(0, gcpo$prior.diagonal), "\n", file = file, append = TRUE)
@@ -1844,7 +1844,7 @@ inla.parse.Bmatrix.test <- function() {
         ma <- 0
     }
     stopifnot(length(ma) == 1 && any(ma == c(0, 16, 32, 64)))
-    cat("memory.alignment =", ma, "\n", file = file, append = TRUE)
+    cat("memory.alignment =", as.integer(ma), "\n", file = file, append = TRUE)
 
     bnt <- 0
     if (is.null(args$blas.num.threads)) {
@@ -1944,8 +1944,8 @@ inla.parse.Bmatrix.test <- function() {
 `inla.taucs.section` <- function(file, data.dir, contr) {
     cat("\n", inla.secsep("INLA.taucs"), "\n", sep = "", file = file, append = TRUE)
     cat("type = taucs\n", sep = " ", file = file, append = TRUE)
-    cat("min.block.size = ", max(contr$min.block.size, 0), "\n", sep = " ", file = file, append = TRUE)
-    cat("block.size = ", max(contr$block.size, 0), "\n", sep = " ", file = file, append = TRUE)
+    cat("min.block.size = ", as.integer(max(contr$min.block.size, 0)), "\n", sep = " ", file = file, append = TRUE)
+    cat("block.size = ", as.integer(max(contr$block.size, 0)), "\n", sep = " ", file = file, append = TRUE)
     cat("\n", sep = " ", file = file, append = TRUE)
 }
 
