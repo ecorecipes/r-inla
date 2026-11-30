@@ -243,7 +243,7 @@
                 #' @param args.intslope A list with the `subject` (factor),  `strata` (factor) and `covariates` (numeric) for the `intslope` model; see the documentation for further details,
                 args.intslope = list(subject = NULL, strata = NULL, covariates = NULL),
 
-                #' @param vb.correct Add this model component to the list of nodes to be used for the (potential) vb correction?  If `TRUE` do,  and do not if `FALSE`. Can also be a vector of nodes to add in the correction-set.
+                #' @param vb.correct Add this model component to the list of nodes to be used for the (potential) vb correction?  If `TRUE` do,  and do not if `FALSE`. Can also be a vector of nodes to add in the correction-set. (Default `FALSE` for `copy` and `scopy`.)
                 vb.correct = TRUE,
 
                 #' @param locations A matrix with locations for the model `dmatern`. This also defines `n`.
@@ -438,7 +438,7 @@
         stopifnot(missing(constr))
         stopifnot(missing(extraconstr))
         ## unless stated otherwise, do not vb.correct copies
-        if (is.null(vb.correct)) {
+        if (missing(vb.correct) || is.null(vb.correct)) {
             vb.correct <- FALSE
         }
     }
