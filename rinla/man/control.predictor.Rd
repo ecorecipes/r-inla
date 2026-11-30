@@ -23,7 +23,7 @@ control.predictor(
 inla.set.control.predictor.default(...)
 }
 \arguments{
-\item{hyper}{Definition of the hyperparameters.}
+\item{hyper}{Definition of the hyperparameters. (Used in classic mode only.)}
 
 \item{fixed}{(OBSOLETE!) If the precision for the artificial noise is fixed
 or not (default TRUE)}
@@ -46,11 +46,12 @@ predictor be computed? (Default FALSE.)}
 linear predictors with the same level of 'cross' are constrained to have sum
 zero. Use 'NA' for no contribution. 'Cross' has the same length as the linear
 predictor (including the 'A' matrix extention). (THIS IS AN EXPERIMENTAL OPTION,
-CHANGES MAY APPEAR.)}
+CHANGES MAY APPEAR.) Only supported with \code{inla.mode = "classic"}.}
 
 \item{A}{The observation matrix (matrix or Matrix::sparseMatrix).}
 
-\item{precision}{The precision for eta* - A*eta, (default \code{exp(15)})}
+\item{precision}{The precision for eta* - A*eta, (default \code{exp(15)}). (Used in
+classic mode only.)}
 
 \item{link}{Define the family-connection for unobserved observations
 (\code{NA}). \code{link} is integer values which defines the family connection;
