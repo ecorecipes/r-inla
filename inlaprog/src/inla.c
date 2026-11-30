@@ -5008,7 +5008,8 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 			phi = map_probability(phi_intern, MAP_FORWARD, NULL);
 
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * n + n / 2.0 * (log_precision - LOG_1mp(phi))));
+			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (2.0 * n - mb->f_rankdef[i])
+								   + n / 2.0 * (log_precision - LOG_1mp(phi))));
 
 			if (_NOT_FIXED(f_fixed[i][0])) {
 				val += PRIOR_EVAL(mb->f_prior[i][0], &log_precision);
@@ -5039,7 +5040,8 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 			phi = map_probability(phi_intern, MAP_FORWARD, NULL);
 
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * n + n / 2.0 * (log_precision - LOG_1mp(phi))));
+			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (2.0 * n - mb->f_rankdef[i])
+								   + n / 2.0 * (log_precision - LOG_1mp(phi))));
 
 			if (_NOT_FIXED(f_fixed[i][0])) {
 				val += PRIOR_EVAL(mb->f_prior[i][0], &log_precision);
