@@ -11836,7 +11836,7 @@
                     ),
                     survival = FALSE,
                     discrete = FALSE,
-                    link = c("default", "log", "quantile"),
+                    link = c("default", "log", "quantile", "inverse"),
                     pdf = "gamma"
                 ),
 
