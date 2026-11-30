@@ -2871,7 +2871,7 @@ int loglikelihood_nzpoisson(int thread_id, int *UNUSED(lcache_idx), double *REST
 			double mu = E * lambda;
 			double p0 = exp(-mu);
 
-			logll[i] = gsl_cdf_poisson_P((unsigned int) y, mu) / (1.0 - p0);
+			logll[i] = (gsl_cdf_poisson_P((unsigned int) y, mu) - p0) / (1.0 - p0);
 		}
 	}
 
@@ -3264,7 +3264,7 @@ int loglikelihood_1poisson(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 			double mean = E * lambda;
 			double elambda = exp(-mean);
 
-			logll[i] = prob + (1.0 - prob) * gsl_cdf_poisson_P((unsigned int) *yy, mean) / (1.0 - elambda);
+			logll[i] = prob + (1.0 - prob) * (gsl_cdf_poisson_P((unsigned int) *yy, mean) - elambda) / (1.0 - elambda);
 		}
 	}
 
@@ -3325,7 +3325,7 @@ int loglikelihood_1poissonS(int thread_id, int *UNUSED(lcache_idx), double *REST
 
 		Assert(*yy >= 1);
 		double mean = E * lambda;
-		double pois = gsl_cdf_poisson_P((unsigned int) *yy, mean) / (1.0 - exp(-mean));
+		double pois = (gsl_cdf_poisson_P((unsigned int) *yy, mean) - exp(-mean)) / (1.0 - exp(-mean));
 
 		for (int i = 0; i < -m; i++) {
 			double prob = PREDICTOR_INVERSE_LINK(x[i], off);
