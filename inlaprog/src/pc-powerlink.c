@@ -59,7 +59,7 @@ double map_inv_powerlink_core(double arg, map_arg_tp typ, void *param, double *i
 
 	GMRFLib_CACHE_SET_IDX(id);
 	if (!ISEQUAL(power, table[id]->power)) {
-		double *x = NULL, *cdf = NULL, yy, p;
+		double *x = NULL, *cdf = NULL, p;
 		int len;
 
 		if (debug) {
@@ -108,20 +108,12 @@ double map_inv_powerlink_core(double arg, map_arg_tp typ, void *param, double *i
 		my_sort2_dd(x, cdf, len);
 
 		/*
-		 * moments computed from the CDF, using:
-		 *
-		 * E(x^k) = k * [ \int_{-inf}^0 x^{k-1} (0-F(x)) dx + \int_0^inf x^{k-1} * (1-F(x)) dx ]
+		 * the mean and sd of the distribution F(x) = (1/(1+exp(-x)))^power are psi(power) - psi(1) and
+		 * sqrt(psi_1(power) + pi^2/6). (The trapezoidal rule on the table misses the jump of 1[x > 0] - F(x) at 0.)
 		 */
-		double mom[3] = { 0.0, 0.0, 0.0 }, w;
-		for (i = 1; i < len - 1; i++) {
-			// I remove the ()/2.0 for w, and rather correct at the end
-			w = x[i + 1] - x[i - 1];
-			yy = (x[i] < 0.0 ? -cdf[i] : 1.0 - cdf[i]);
-			mom[1] += w * yy;
-			mom[2] += w * x[i] * yy;
-		}
-		mom[1] /= 2.0;
-		sd = sqrt(mom[2] - SQR(mom[1]));
+		double mom[2] = { 0.0, 0.0 };
+		mom[1] = gsl_sf_psi(power) - gsl_sf_psi(1.0);
+		sd = sqrt(gsl_sf_psi_1(power) + M_PI * M_PI / 6.0);
 
 		for (i = 0; i < len; i++) {
 			x[i] = (x[i] - mom[1]) / sd;
