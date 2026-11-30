@@ -45,7 +45,7 @@
         }
 
         if (n == 1) {
-            return(rep(median(x), length(x)))
+            return(if (idx.only) rep(1, length(x)) else rep(median(x), length(x)))
         }
 
         method <- match.arg(method)
