@@ -2047,11 +2047,24 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		Assert(omp_get_thread_num() == 0);
 		GMRFLib_openmp_place_tp place = GMRFLib_openmp->place;
 
+		// the groups are built from the Gaussian approximation in the store. After the Hessian and the skewness corrections,
+		// that is the one at their last evaluation point, not at the mode, so compute it at the mode, in a copy of the store
+		// which leaves the store (and hence the starting values for the integration points) as it is, and without counting
+		// it as an evaluation of the optimiser (GMRFLib_opt_f_approx).
+		GMRFLib_ai_store_tp *ai_store_mode = ai_store;
+		if (nhyper > 0 && !ai_par->mode_fixed) {
+			ai_store_mode = GMRFLib_duplicate_ai_store(ai_store, GMRFLib_FALSE, GMRFLib_TRUE);
+			GMRFLib_opt_f_approx(thread_id, theta_mode, ai_store_mode);
+		}
+
 		GMRFLib_openmp_implement_strategy(GMRFLib_OPENMP_PLACES_GCPO_BUILD, NULL, NULL);
-#define GMRFLib_OPENMP_ENSURE_IN_PARALLEL_EXPR gcpo_groups = GMRFLib_gcpo_build(thread_id, ai_store, preopt, gcpo_param, fl, d_idx, ai_par->gcpo_fixed_nodes)
+#define GMRFLib_OPENMP_ENSURE_IN_PARALLEL_EXPR gcpo_groups = GMRFLib_gcpo_build(thread_id, ai_store_mode, preopt, gcpo_param, fl, d_idx, ai_par->gcpo_fixed_nodes)
 		GMRFLib_OPENMP_ENSURE_IN_PARALLEL_RUN();
 #undef GMRFLib_OPENMP_ENSURE_IN_PARALLEL_EXPR
 		GMRFLib_openmp_implement_strategy(place, NULL, NULL);
+		if (ai_store_mode != ai_store) {
+			GMRFLib_free_ai_store(ai_store_mode);
+		}
 	}
 	overall_time_correct += GMRFLib_timer();
 

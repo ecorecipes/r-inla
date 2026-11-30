@@ -69,6 +69,7 @@ int GMRFLib_opt_exit(void);
 int GMRFLib_opt_f_intern(int thread_id, double *x, double *fx, int *ierr, GMRFLib_ai_store_tp * ais, GMRFLib_tabulate_Qfunc_tp ** tabQfunc,
 			 double **bnew);
 int GMRFLib_opt_f(int thread_id, double *x, double *fx, int *ierr, GMRFLib_tabulate_Qfunc_tp ** tabQfunc, double **bnew);
+int GMRFLib_opt_f_approx(int thread_id, double *x, GMRFLib_ai_store_tp * ais);
 int GMRFLib_opt_f_omp(double **x, int nx, double *f, int *ierr);
 int GMRFLib_opt_gradf(double *x, double *gradx, int *ierr);
 int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mode, int count);
