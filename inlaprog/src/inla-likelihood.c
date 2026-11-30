@@ -2014,7 +2014,7 @@ int loglikelihood_iid_logitbeta(int thread_id, int *UNUSED(lcache_idx), double *
 	return GMRFLib_SUCCESS;
 }
 
-int loglikelihood_loggamma_frailty(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int UNUSED(idx),
+int loglikelihood_loggamma_frailty(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,
 				   double *UNUSED(x_vec), double *UNUSED(y_cdf), void *arg)
 {
 	/*
@@ -2028,17 +2028,18 @@ int loglikelihood_loggamma_frailty(int thread_id, int *UNUSED(lcache_idx), doubl
 	double lprec, prec;
 	double log_gamma;
 
-	// LINK_INIT;
+	LINK_INIT;
 	lprec = ds->data_observations.log_prec_loggamma_frailty[thread_id][0];
 	prec = map_precision_forward(lprec, MAP_FORWARD, NULL);
 	log_gamma = LGAMMAfn(prec);
 
 	if (m > 0) {
 		for (i = 0; i < m; i++) {
-			logll[i] = -log_gamma + prec * (lprec + x[i] - exp(x[i]));
+			double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
+			logll[i] = -log_gamma + prec * (lprec + eta - exp(eta));
 		}
 	}
-	// LINK_END;
+	LINK_END;
 
 	return GMRFLib_SUCCESS;
 }
