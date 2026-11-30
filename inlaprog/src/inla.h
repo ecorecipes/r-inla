@@ -1940,6 +1940,7 @@ double dexp_taylor(double x, double x0, int order);
 double eval_log_contpoisson(double y, double lambda);
 double exp_taylor(double x, double x0, int order);
 double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_stiles_setup_tp * setup);
+double inla_graph_ncc(GMRFLib_graph_tp * g);
 double iid_mfunc(int idx, void *arg);
 double inla_ar1_cyclic_logdet(int N_orig, double phi);
 double inla_cdf_normal(double x);

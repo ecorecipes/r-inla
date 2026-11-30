@@ -1411,6 +1411,19 @@ double inla_ar1_cyclic_logdet(int N_orig, double phi)
 	return (logdet);
 }
 
+double inla_graph_ncc(GMRFLib_graph_tp *g)
+{
+	// the number of connected components of a graph
+	int *cc = GMRFLib_graph_cc(g), ncc = 0;
+
+	for (int k = 0; k < (g ? g->n : 0); k++) {
+		ncc = IMAX(ncc, cc[k] + 1);
+	}
+	Free(cc);
+
+	return (double) ncc;
+}
+
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
@@ -1534,7 +1547,15 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 					val += PRIOR_EVAL(mb->f_prior[i][(_nt_)], &group_rho_intern); \
 				}					\
 			} else if (mb->f_group_model[i] == G_RW1 || mb->f_group_model[i] == G_RW2 || mb->f_group_model[i] == G_BESAG) { \
-				grankdef = (mb->f_group_model[i] == G_RW1 || mb->f_group_model[i] == G_BESAG ? 1.0 : 2.0); \
+				/* the rank deficiency of the group model: 1 for rw1 and cyclic rw2, 2 for rw2, and the number of connected \
+				   components of the graph for besag */ \
+				if (mb->f_group_model[i] == G_RW1) {	\
+					grankdef = 1.0;			\
+				} else if (mb->f_group_model[i] == G_RW2) { \
+					grankdef = (mb->f_group_cyclic[i] ? 1.0 : 2.0); \
+				} else {				\
+					grankdef = inla_graph_ncc(mb->f_group_graph[i]); \
+				}					\
 				group_prec = map_precision(group_prec_intern, MAP_FORWARD, NULL); \
 				normc_g = 0.5 * (ngroup - grankdef) * log(group_prec); \
 				if (_NOT_FIXED(f_fixed[i][(_nt_)])) {	\
