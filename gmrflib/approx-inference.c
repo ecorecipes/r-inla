@@ -2770,25 +2770,15 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 						Z[j] += probs->val[jjj] / cpo_theta[ii][jj];
 				}
 				(*cpo)->value[ii] = w0 + j;
-				if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_USER_EXPERT) {
-					evalue = 0.0;
-					for (int jjj = 0; jjj < probs->n; jjj++) {
-						int jj = probs->idx[jjj];
+				// here, we correct for adjusting pi(theta_j|y_{-i}), also for int_strategy = user.expert, whose weights
+				// include pi(theta_j|y) as well
+				evalue = evalue_one = 0.0;
+				for (int jjj = 0; jjj < probs->n; jjj++) {
+					int jj = probs->idx[jjj];
 
-						if (!ISNAN(cpo_theta[ii][jj])) {
-							evalue += cpo_theta[ii][jj] * probs->val[jjj];
-						}
-					}
-				} else {
-					// here, we correct for adjusting pi(theta_j|y_{-i})
-					evalue = evalue_one = 0.0;
-					for (int jjj = 0; jjj < probs->n; jjj++) {
-						int jj = probs->idx[jjj];
-
-						if (!ISNAN(cpo_theta[ii][jj])) {
-							evalue += cpo_theta[ii][jj] * probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
-							evalue_one += probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
-						}
+					if (!ISNAN(cpo_theta[ii][jj])) {
+						evalue += cpo_theta[ii][jj] * probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
+						evalue_one += probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
 					}
 				}
 				if (evalue_one) {
