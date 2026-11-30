@@ -1963,7 +1963,7 @@ int loglikelihood_iid_gamma(int thread_id, int *UNUSED(lcache_idx), double *REST
 	w = ds->data_observations.iid_gamma_scale[idx];
 	shape = map_exp_forward(ds->data_observations.iid_gamma_log_shape[thread_id][0], MAP_FORWARD, NULL);
 	rate = map_exp_forward(ds->data_observations.iid_gamma_log_rate[thread_id][0], MAP_FORWARD, NULL) * w;
-	cons = -shape * log(rate) - LGAMMAfn(shape);
+	cons = shape * log(rate) - LGAMMAfn(shape);
 
 	if (m > 0) {
 		for (i = 0; i < m; i++) {
