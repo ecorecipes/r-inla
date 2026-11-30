@@ -1180,6 +1180,12 @@ int inla_add_copyof(inla_tp *mb)
 			mb->f_n[k] = mb->f_n[kk];
 			mb->f_N[k] = mb->f_N[kk];
 			mb->f_Ntotal[k] = mb->f_Ntotal[kk];
+			if (mb->f_locations[kk]) {
+				// the copy's own locations have only n entries, the original's are extended to N
+				Free(mb->f_locations[k]);
+				mb->f_locations[k] = Calloc(mb->f_N[kk], double);
+				Memcpy(mb->f_locations[k], mb->f_locations[kk], mb->f_N[kk] * sizeof(double));
+			}
 		}
 	}
 	return 0;
