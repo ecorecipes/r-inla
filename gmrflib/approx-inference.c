@@ -6078,6 +6078,7 @@ int GMRFLib_ai_vb_correct_variance_preopt(int thread_id,
 							  ai_store->problem->sub_constr, &stiles_idx, NULL);
 
 			if (retval != GMRFLib_SUCCESS) {
+				GMRFLib_set_error_handler(old_handler);
 				problem = NULL;
 				break;
 			}
@@ -6353,11 +6354,12 @@ int GMRFLib_ai_vb_correct_variance_preopt(int thread_id,
 		}
 	}
 
-	if (c_corrected) {
+	// the correction the marginals were computed with (the loop ends after building the problem at the current theta), and
+	// none if building it failed and the correction was abandoned
+	if (c_corrected && problem) {
 		for (int ii = 0; ii < vb_idx->n; ii++) {
 			int i = vb_idx->idx[ii];
 
-			theta[ii] -= gsl_vector_get(delta, ii);
 			c_corrected[i] = c_like[i] * FUN(theta[ii]);
 			// printf("c_corrected[%1d] = %f\n", i, c_corrected[i]);
 		}
