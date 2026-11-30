@@ -31,6 +31,11 @@ double inla_compute_saturated_loglik_core(int thread_id, int *lcache_idx, int id
 	int niter, niter_min = 5, niter_max = 100, stencil = 5;
 	const int debug = 0;
 
+	// to detect a failed search: the best value visited and the objective with the final 'prec' at the visited points and
+	// at the last one, where also the step with the final 'prec' is kept
+	double fbest = -INFINITY, xbest = 0.0, obj_best = -INFINITY, obj_last = -INFINITY, x_last = 0.0, step_last = 0.0;
+	int converged = 0;
+
 	SET_CACHE_IDX();
 	(void) loglfunc(thread_id, &cache_idx_numa, NULL, NULL, 0, 0, NULL, NULL, NULL);
 	x = xnew = xsol = 0.0;
@@ -50,6 +55,15 @@ double inla_compute_saturated_loglik_core(int thread_id, int *lcache_idx, int id
 		deriv = arr[1] - prec * x;
 		dderiv = DMIN(0.0, arr[2]) - prec;
 
+		if (arr[0] > fbest) {
+			fbest = arr[0];
+			xbest = x;
+		}
+		x_last = x;
+		obj_last = arr[0] - 0.5 * prec_low * SQR(x);
+		obj_best = DMAX(obj_best, obj_last);
+		step_last = (arr[1] - prec_low * x) / (DMIN(0.0, arr[2]) - prec_low);
+
 		xnew = x - deriv / dderiv;
 		if (debug) {
 			printf("ITER%1d: idx %d x %.6g xnew %.6g f %.6g deriv %.6g dderiv %.6g prec %.6g\n", niter, idx, x, xnew, f, deriv, dderiv,
@@ -58,11 +72,37 @@ double inla_compute_saturated_loglik_core(int thread_id, int *lcache_idx, int id
 		x = xnew;
 
 		if (niter > 2 + niter_min && ABS(deriv / dderiv) < eps) {
+			converged = 1;
 			break;
 		}
 	}
 
-	return (arr[0]);
+	// Where the log-likelihood is flat or convex, the step deriv/prec can be enormous, and the search can end far from the
+	// maximum, below a point it has visited (or without converging). Then restart from the best point visited, with the
+	// final 'prec' and steps of at most 1, and return the best value seen.
+	int failed = (!ISINF(fbest) && (obj_last < obj_best - 1.0E-9 * (1.0 + ABS(obj_best)) ||
+					 (!converged && ABS(step_last) > 1.0E-3 * (1.0 + ABS(x_last)))));
+	if (!failed) {
+		return (arr[0]);
+	}
+
+	double f_max = fbest;
+	x = xbest;
+	for (niter = 0; niter < niter_max; niter++) {
+		GMRFLib_2order_taylor(thread_id, &cache_idx_numa, &arr[0], &arr[1], &arr[2], NULL, 1.0, x, idx, x_vec, loglfunc, arg, &steplen,
+				      &stencil);
+		if (ISNAN(arr[0]) || ISINF(arr[0])) {
+			break;
+		}
+		f_max = DMAX(f_max, arr[0]);
+		double step = TRUNCATE((arr[1] - prec_low * x) / (DMIN(0.0, arr[2]) - prec_low), -1.0, 1.0);
+		x -= step;
+		if (ABS(step) < eps) {
+			break;
+		}
+	}
+
+	return (f_max);
 }
 
 #pragma GCC diagnostic push
