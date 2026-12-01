@@ -437,11 +437,13 @@
             lc2args <- list(cbind(Diagonal(.no.of.s), Diagonal(.no.of.s, 0)), M2)
             names(lc2args) <- c(sname, stname)
             lcd2 <- do.call("inla.make.lincombs", lc2args)
+            names(lcd2) <- gsub("lc", "s", names(lcd2))
         }
         if (lc3.on) {
             lc3args <- list(Diagonal(.no.of.t), M3)
             names(lc3args) <- c(tname, stname)
             lcd3 <- do.call("inla.make.lincombs", lc3args)
+            names(lcd3) <- gsub("lc", "t", names(lcd3))
         }
         dd <- Diagonal(.no.of.t * .no.of.s, diagonal)
         assign('dd', dd, environment(formula))
@@ -450,6 +452,7 @@
         lcd2args <- list(Diagonal(.no.of.s * .no.of.t) - M2[space, ])
         names(lcd2args) <- stname
         lcd <- do.call("inla.make.lincombs", lcd2args)
+        names(lcd) <- gsub("lc", "st", names(lcd))
         add2d <- paste0(
             "f(", stname, ', model="generic0", ',
             "constr=TRUE, rankdef=.no.of.s, ",
