@@ -141,10 +141,8 @@ inla.nmix.lambda.fitted <- function(result, sample.size = 1000,
     hyperpar.samples <- inla.hyperpar.sample(sample.size, result)
     s.names <- rownames(hyperpar.samples)
 
-    ## Discard overdispersion marginal posterior if 'nmixnb'
-    if (fam == "nmixnb") {
-        hyperpar.samples <- hyperpar.samples[, -(ncol(hyperpar.samples))]
-    }
+    ## Keep the family's beta hyperparameters only
+    hyperpar.samples <- hyperpar.samples[, grep("^beta\\[", colnames(hyperpar.samples)), drop = FALSE]
     n.samp.covs <- ncol(hyperpar.samples)
     if (n.lambda.covs != n.samp.covs) {
         stop("The number of hyperparameters and covariates does not match")
@@ -179,9 +177,10 @@ inla.nmix.lambda.fitted <- function(result, sample.size = 1000,
     fitted.q025 <- round(apply(fitted.posteriors, 1, quantile, probs = 0.025), 4)
     fitted.q500 <- round(apply(fitted.posteriors, 1, quantile, probs = 0.500), 4)
     fitted.q975 <- round(apply(fitted.posteriors, 1, quantile, probs = 0.975), 4)
+    ## the mode of a density estimate (the draws are continuous, so all distinct)
     Mode <- function(x) {
-        ux <- unique(x)
-        ux[which.max(tabulate(match(x, ux)))]
+        d <- density(x)
+        d$x[which.max(d$y)]
     }
     fitted.modes <- round(apply(fitted.posteriors, 1, Mode), 4)
     fitted.summary <- data.frame(
