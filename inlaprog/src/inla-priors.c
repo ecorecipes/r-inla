@@ -2115,6 +2115,7 @@ double priorfunc_pc_ar(double *x, double *parameters)
 
 	p = (int) parameters[1];
 	lambda = parameters[0];
+	Assert(p >= 1);					       /* the order, set when the model is parsed */
 	b = Calloc(3 * p, double);
 
 	gamma = &(b[p]);

@@ -13523,6 +13523,14 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->f_prior[mb->nf][1].parameters[0] = mb->f_order[mb->nf];
 		}
 			break;
+		case P_PC_AR:
+		{
+			/*
+			 * the order is the second parameter of the pc-prior (the first is lambda)
+			 */
+			mb->f_prior[mb->nf][1].parameters[1] = mb->f_order[mb->nf];
+		}
+			break;
 		default:
 			break;
 		}
