@@ -1999,7 +1999,7 @@ double priorfunc_jeffreys_df_student_t(double *x, double *UNUSED(parameters))
 		value =
 		    0.5 * log(df / (df + 3.0)) + 0.5 * log(_TRIGAMMA(df / 2.0) - _TRIGAMMA((df + 1.0) / 2.0) -
 							   2.0 * (df + 3.0) / (df * SQR(df + 1.0)))
-		    - log(0.7715233664);		       /* normalising constant: computed in R from 2 to infinity */
+		    - log(0.771548091733064);		       /* normalising constant: the integral from 2 to infinity */
 
 		log_jacobian = x[0];
 		return value + log_jacobian;
