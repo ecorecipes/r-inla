@@ -5959,6 +5959,21 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 		printf("%s...\n", __GMRFLib_FuncName);
 	}
 
+	if (mb->expert_cpo_manual) {
+		/*
+		 * cpo.manual: the fit leaves out the observations cpo.idx, whose CPO and PIT are then computed from it, with their
+		 * weights (GMRFLib_ai_cpopit_manual)
+		 */
+		mb->ai_par->cpo_manual = 1;
+		mb->ai_par->cpo_manual_n = mb->expert_n_cpo_idx;
+		mb->ai_par->cpo_manual_idx = mb->expert_cpo_idx;
+		mb->ai_par->cpo_manual_d = Calloc(mb->expert_n_cpo_idx, double);
+		for (i = 0; i < mb->expert_n_cpo_idx; i++) {
+			mb->ai_par->cpo_manual_d[i] = mb->d[mb->expert_cpo_idx[i]];
+			mb->d[mb->expert_cpo_idx[i]] = 0.0;
+		}
+	}
+
 	/*
 	 * We need to determine the strategy if strategy is default 
 	 */
