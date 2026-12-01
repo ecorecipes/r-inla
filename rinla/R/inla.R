@@ -2699,7 +2699,9 @@ formals(inla.core) <- formals(inla.core.safe) <- formals(inla)
             if (!(names(data)[k] %in% exclude.names)) {
                 formula <- as.formula(paste("~ -1 + ", names(data)[k]))
                 tmp <- model.matrix(formula, model.frame(formula, data, na.action = na.pass))
-                colnames(tmp) <- paste0(names(data)[k], levels(data[[k]]))
+                ## model.matrix() prefixes the columns of a matrix-valued variable with its
+                ## name, which gives the fixed effects the names <name><level>
+                colnames(tmp) <- levels(data[[k]])
                 data[[k]] <- tmp
             }
         }
