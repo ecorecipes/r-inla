@@ -34,19 +34,31 @@ nothing here is meant to replace upstream R-INLA.
   part: `fix/057` (the loglogisticsurv label only) and `fix/030`
   (`inla.pc.ddof()` only; the program's pc.dof table, which the
   R-INLA-compatible mode reproduces, is unchanged). `fix/095`
-  (`inla.cpo()`) is on `fixes` although the Julia implementation repairs
-  `inla.cpo()` differently: it refits without the observation instead of
-  using classic mode's manual CPO, so the two agree only up to their
-  approximations. Likewise `fix/098` (the log densities of skew-corrected
-  draws) and `fix/099` (`inla.1djmarginal()`): the Julia implementation
-  evaluates the skew-normal exactly where R-INLA uses its spline tables and
-  `sn::qsn()`'s solvers.
+  (`inla.cpo()`) implements `cpo.manual` in compact mode as the Julia
+  implementation computes it (a fit without the observation, and its CPO
+  and PIT by adaptive quadrature against the fit's Gaussian predictor);
+  classic mode's manual CPO is left as it is. `fix/098` (the log densities
+  of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
+  `fixes` although the two agree only up to their approximations: the Julia
+  implementation evaluates the skew-normal exactly where R-INLA uses its
+  spline tables and `sn::qsn()`'s solvers.
+
+  `fixes` also has two follow-ups of topic branches that were amended
+  since (the rank deficiency of a grouped `rw2diid` for `fix/036`, and
+  `fix/095`'s manual CPO in compact mode, which replaced its first
+  version's switch to classic mode), and, among the hrue/r-inla#130 items,
+  the mode of a transformed marginal (item 15: `COMPUTE_MODE` took the
+  vertex of a parabola through three quadrature points, 0.565 for the mode
+  of exp(N(0, 1)) against exp(−1); the fix maximises the transformed
+  density, as the Julia implementation does).
 
 Bugs already fixed upstream have no topic branch.
 
 ## Building
 
-`fixes` builds as R-INLA 26.11.21 does; the program built from it serves
-as the reference for the models that the fixed bugs affect
-(`Version_26.11.21-fixes`). Install the R package from `rinla/` (`package/`
-is upstream's symlink-free copy, which is not updated here).
+`fixes` builds as R-INLA 26.11.21 does; the program built from it
+(`Version_26.11.21-fixes`), with the R package of the same commit, is the
+reference that the Julia implementation's tests compare with. For the
+models that the fixed bugs do not affect it gives the official 26.11.21
+program's results. Install the R package from `rinla/` (`package/` is
+upstream's symlink-free copy, which is not updated here).
