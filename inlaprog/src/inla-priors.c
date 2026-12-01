@@ -2175,7 +2175,7 @@ double priorfunc_ref_ar(double *x, double *parameters)
 	case 3:
 	{
 		ldens = -2.0 * log(M_PI)
-		    - log(1.12)
+		    - 0.11553308043023357		       /* log(c), c = M_PI * exp(-M_PI / 2) * I0(M_PI / 2) = 1.1224716457790846 */
 		    - 0.5 * LOG_1mp(SQR(pacf[0]))
 		    - 0.5 * LOG_1mp(SQR(pacf[1]))
 		    - 0.5 * LOG_1mp(SQR(pacf[2]))
