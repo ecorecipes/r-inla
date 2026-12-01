@@ -152,7 +152,7 @@
     } else {
         res <- list()
     }
-    if (length(mcall$control.st$diagonal) == 0) diagonal <- 1e-5
+    diagonal <- if (is.null(mcall$control.st$diagonal)) 1e-5 else eval(mcall$control.st$diagonal, envir = envir)
     ## cat('diagonal =', diagonal, '\n')
     .no.of.t <- .no.of.s <- NULL
     nst <- length(unique(spacetime))
@@ -237,7 +237,7 @@
         names(mcall$control.st),
         c(
             "time", "space", "graph", "type",
-            "timeref", "spaceref"
+            "diagonal", "timeref", "spaceref"
         )
     ))]
 
