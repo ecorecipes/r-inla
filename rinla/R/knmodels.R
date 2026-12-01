@@ -83,7 +83,7 @@
 #' tgraph <- sparseMatrix(i=c(2:10, 1:9), j=c(1:9, 2:10), x=1)
 #' res <- inla.knmodels(y ~ f(time, model='bym2', graph=tgraph) +
 #'      f(space, model='bym2', graph=graph),
-#'      data=dat, family='poisson', E=dat$E, progress=TRUE,
+#'      data=dat, family='poisson', E=e, progress=TRUE,
 #'      control.st=list(time=time, space=space,
 #'         spacetime=spacetime, graph=graph, type=c(4, '4c')), 
 #'      control.compute=list(dic=TRUE, waic=TRUE, cpo=TRUE))
