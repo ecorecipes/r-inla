@@ -523,11 +523,22 @@ extract.groups <- function(segm, groups, groups.new = groups, ...) {
     "soft",
     2L,
     "23.08.18",
-    I("`extract.groups(segm, groups)`"),
-    I("`fmesher::fm_segm(segm, grp = groups)`"),
-    "Note that the `groups.new` argument is not supported."
+    I("`extract.groups(segm, groups)`")
   )
-  return(fmesher::fm_segm(fmesher::fm_as_fm(segm), grp = groups))
+  ## fm_segm(<fm_segm>, grp = ) relabels every segment, so select them here
+  segm <- fmesher::fm_as_fm(segm)
+  if (length(groups.new) == 1L) {
+    groups.new <- rep(groups.new, length(groups))
+  }
+  stopifnot(length(groups.new) == length(groups))
+  keep <- segm$grp %in% groups
+  fmesher::fm_segm(
+    loc = segm$loc,
+    idx = segm$idx[keep, , drop = FALSE],
+    grp = groups.new[match(segm$grp[keep], groups)],
+    is.bnd = segm$is.bnd,
+    crs = fmesher::fm_crs(segm)
+  )
 }
 
 # Mesh creation ----
