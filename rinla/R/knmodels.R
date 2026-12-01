@@ -42,9 +42,11 @@
 #' arguments can be passed to [f()] function.  Specification of the
 #' hyperparameter, fixed or random, initial value, prior and its parameters for
 #' the spacetime interaction. See `?inla.models` and look for
-#' `generic0`.  By default we scale it and use the PC-prior to set the
-#' prior using the `pc.prec` prior with `param = c(0.5, 0.5)`. See
-#' documentation with `?inla.doc("pc.prec")`.} }
+#' `generic0`.  By default we scale it, and its precision has the default
+#' prior of its model (`iid` or `generic0`), `loggamma` with
+#' `param = c(1, 5e-05)`; for example,
+#' `hyper = list(prec = list(prior = "pc.prec", param = c(0.5, 0.5)))` sets the
+#' PC-prior. See documentation with `?inla.doc("pc.prec")`.} }
 #' @param ... Arguments to be passed to the [inla()] function.
 #' @param envir Environment in which to evaluate the ... arguments.
 #' @return `inla.knmodels` returns an object of class `"inla"`.  or a
@@ -233,17 +235,21 @@
     assign('M3', M3,
            envir=environment(formula))
 
-    dotdot <- mcall$control.st[which(!is.element(
-        names(mcall$control.st),
+    ## the other options of control.st go to the f() term
+    dotdot <- as.list(mcall$control.st)[-1]
+    dotdot <- dotdot[!is.element(
+        names(dotdot),
         c(
-            "time", "space", "graph", "type",
-            "timeref", "spaceref"
+            "time", "space", "spacetime", "graph", "type",
+            "diagonal", "timeref", "spaceref"
         )
-    ))]
+    )]
 
     add0 <- ""
-    if (length(names(dotdot)) > 2) {
-        add0 <- paste0(", ", names(dotdot)[3], "=", dotdot[3])
+    if (length(dotdot) > 0) {
+        add0 <- paste0(", ", names(dotdot), "=",
+                       vapply(dotdot, function(x) paste(deparse(x, width.cutoff = 500L), collapse = " "), ""),
+                       collapse = "")
     }
     if (any(type %in% "1")) {
         add1 <- paste0("f(", stname, ', model="iid"', add0, ")")
