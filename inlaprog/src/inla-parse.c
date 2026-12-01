@@ -19394,6 +19394,17 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 		 * NULL-space of Q, but then the RANKDEF *is* required. 
 		 */
 		mb->f_rankdef[mb->nf] += (mb->f_constr[mb->nf] ? mb->f_constr[mb->nf]->nc : 0.0);
+		if (mb->f_id[mb->nf] == F_RW2DIID) {
+			/*
+			 * rw2diid's rank deficiency is that of its rw2d part (the constant and both linear trends, one if cyclic, none
+			 * with a zero boundary), which the constraints counted above (the sum to zero that R makes of constr=TRUE)
+			 * undercount
+			 */
+			inla_rw2diid_Qfunc_arg_tp *rw2diid_arg = (inla_rw2diid_Qfunc_arg_tp *) mb->f_Qfunc_arg[mb->nf];
+			double rankdef_rw2d = (rw2diid_arg->rw2ddef->bvalue == GMRFLib_BVALUE_ZERO ? 0.0 : (rw2diid_arg->rw2ddef->cyclic ? 1.0 : 3.0));
+
+			mb->f_rankdef[mb->nf] = DMAX(mb->f_rankdef[mb->nf], rankdef_rw2d);
+		}
 		if (mb->verbose) {
 			printf("\t\tcomputed/guessed rank-deficiency = [%g]\n", mb->f_rankdef[mb->nf]);
 		}
