@@ -54,9 +54,11 @@ reference for the contrast parametrization.}
 arguments can be passed to \code{\link[=f]{f()}} function.  Specification of the
 hyperparameter, fixed or random, initial value, prior and its parameters for
 the spacetime interaction. See \code{?inla.models} and look for
-\code{generic0}.  By default we scale it and use the PC-prior to set the
-prior using the \code{pc.prec} prior with \code{param = c(0.5, 0.5)}. See
-documentation with \code{?inla.doc("pc.prec")}.} }}
+\code{generic0}.  By default we scale it, and its precision has the default
+prior of its model (\code{iid} or \code{generic0}), \code{loggamma} with
+\code{param = c(1, 5e-05)}; for example,
+\code{hyper = list(prec = list(prior = "pc.prec", param = c(0.5, 0.5)))} sets the
+PC-prior. See documentation with \code{?inla.doc("pc.prec")}.} }}
 
 \item{...}{Arguments to be passed to the \code{\link[=inla]{inla()}} function.}
 
