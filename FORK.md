@@ -28,10 +28,11 @@ nothing here is meant to replace upstream R-INLA.
   Topic branches whose fix is not on `fixes`: the behaviour is kept by the
   Julia implementation's R-INLA-compatible mode, so `fixes` keeps it too
   (`fix/044`, `fix/045`, `fix/046`, `fix/076`, `fix/077`, `fix/079`,
-  `fix/094`), the fix changes results that are not bugs (`fix/081`, a
-  replacement of the Gauss–Hermite rule for licensing reasons), or it
-  enables an option with known problems (`fix/083`). Two are on `fixes` in
-  part: `fix/057` (the loglogisticsurv label only) and `fix/030`
+  `fix/094`, `fix/110`), the fix changes results that are not bugs
+  (`fix/081`, a replacement of the Gauss–Hermite rule for licensing
+  reasons), it enables an option with known problems (`fix/083`), or it
+  changes only an example of the documentation (`fix/109`). Two are on
+  `fixes` in part: `fix/057` (the loglogisticsurv label only) and `fix/030`
   (`inla.pc.ddof()` only; the program's pc.dof table, which the
   R-INLA-compatible mode reproduces, is unchanged). `fix/095`
   (`inla.cpo()`) implements `cpo.manual` in compact mode as the Julia
