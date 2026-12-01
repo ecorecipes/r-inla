@@ -6721,50 +6721,122 @@ int inla_computed(GMRFLib_density_tp **d, int n)
 	return INLA_OK;
 }
 
+/*
+ * The mode of F(X), for X with the marginal 'density' and a monotone map F ('func' or 'tfunc'), is F(x) for the x that
+ * maximises log f(x) - log|F'(x)|, the log-density of F(X) at F(x) up to a constant. x is written as x(t), with t the
+ * standardised coordinate of X (for a Gaussian its own, x = mean + t * stdev, otherwise GMRFLib's std-scale), and the
+ * maximum is found by a grid search over t = -8, -7.96, ..., 8, moved by 8 while the maximum is at an end, followed by a
+ * golden-section search between the neighbours of the maximum. The arithmetic is spelled out (fma), so that it can be
+ * reproduced exactly. An identity map gives the mode of X.
+ */
+static double inla_mapped_mode_x(double t, GMRFLib_density_tp *density)
+{
+	if (density->type == GMRFLib_DENSITY_TYPE_GAUSSIAN) {
+		return fma(t, density->user_stdev, density->user_mean);
+	}
+	return fma(t, density->std_stdev, density->std_mean);
+}
+
+static double inla_mapped_mode_logdens(double t, GMRFLib_density_tp *density, map_func_tp *func, void *func_arg,
+				       GMRFLib_transform_array_func_tp *tfunc)
+{
+	int thread_id = 0;
+	double ld = 0.0, x = inla_mapped_mode_x(t, density), df = 0.0;
+
+	if (density->type == GMRFLib_DENSITY_TYPE_GAUSSIAN) {
+		ld = -0.5 * (t * t);
+	} else {
+		GMRFLib_evaluate_logdensity(&ld, t, density);
+	}
+	if (func) {
+		df = func(x, MAP_DFORWARD, func_arg);
+	} else {
+		df = tfunc->func(thread_id, x, GMRFLib_TRANSFORM_DFORWARD, tfunc->arg, tfunc->cov);
+	}
+	return ld - log(ABS(df));
+}
+
+static int inla_mapped_mode_argmax(int shift, GMRFLib_density_tp *density, map_func_tp *func, void *func_arg,
+				   GMRFLib_transform_array_func_tp *tfunc)
+{
+	// the first of the largest values on the grid t = (k - 200 + 200 * shift) / 25, k = 0, ..., 400 (-1 if none is > -Inf)
+	int imax = -1;
+	double gmax = -INFINITY;
+
+	for (int k = 0; k <= 400; k++) {
+		double g = inla_mapped_mode_logdens((double) (k - 200 + 200 * shift) / 25.0, density, func, func_arg, tfunc);
+		if (g > gmax) {
+			gmax = g;
+			imax = k;
+		}
+	}
+	return imax;
+}
+
+static double inla_mapped_mode(GMRFLib_density_tp *density, map_func_tp *func, void *func_arg, GMRFLib_transform_array_func_tp *tfunc)
+{
+	int thread_id = 0;
+
+	if ((func && func == map_identity) || (tfunc && tfunc->func == (GMRFLib_transform_func_tp *) link_identity)) {
+		return density->user_mode;
+	}
+
+	int shift = 0;
+	int imax = inla_mapped_mode_argmax(shift, density, func, func_arg, tfunc);
+	for (int iter = 0; iter < 100; iter++) {
+		if (imax < 0 || (imax > 0 && imax < 400)) {
+			break;
+		}
+		shift += (imax == 0 ? -1 : 1);
+		imax = inla_mapped_mode_argmax(shift, density, func, func_arg, tfunc);
+	}
+
+	double x_mode = density->user_mode;
+	if (imax >= 0) {
+		const double phi = 0.6180339887498949;	       /* (sqrt(5) - 1) / 2 */
+		double a = (double) (IMAX(imax - 1, 0) - 200 + 200 * shift) / 25.0;
+		double b = (double) (IMIN(imax + 1, 400) - 200 + 200 * shift) / 25.0;
+		double c = fma(-phi, b - a, b), d = fma(phi, b - a, a);
+		double gc = inla_mapped_mode_logdens(c, density, func, func_arg, tfunc);
+		double gd = inla_mapped_mode_logdens(d, density, func, func_arg, tfunc);
+
+		for (int iter = 0; iter < 200; iter++) {
+			if (!(b - a > 1.0e-12 * DMAX(1.0, DMAX(ABS(a), ABS(b))))) {
+				break;
+			}
+			if (gc > gd) {
+				b = d;
+				d = c;
+				gd = gc;
+				c = fma(-phi, b - a, b);
+				gc = inla_mapped_mode_logdens(c, density, func, func_arg, tfunc);
+			} else {
+				a = c;
+				c = d;
+				gc = gd;
+				d = fma(phi, b - a, a);
+				gd = inla_mapped_mode_logdens(d, density, func, func_arg, tfunc);
+			}
+		}
+		x_mode = inla_mapped_mode_x(0.5 * (a + b), density);
+	}
+	if (func) {
+		return func(x_mode, MAP_FORWARD, func_arg);
+	}
+	return tfunc->func(thread_id, x_mode, GMRFLib_TRANSFORM_FORWARD, tfunc->arg, tfunc->cov);
+}
+
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib_density_tp *density, map_func_tp *func,
 			void *func_arg, GMRFLib_transform_array_func_tp *tfunc)
 {
-	const int use_improved_mode = 1;
-
-	// this require 'i_max', 'np', 'z' and 'ldz'
+	// the mode of the mapped marginal (inla_mapped_mode); the loops below that fill 'z', 'ldz' and 'i_max' are left as
+	// they are, so that the means and standard deviations are computed as before
 #define COMPUTE_MODE()							\
 	if (d_mode) {							\
-		int ii = i_max;						\
-		if (ii > 0 && ii < np - 1) {				\
-			ii--;						\
-		} else if (ii == np - 1) {				\
-			ii -= 2;					\
-		}							\
-		double zm = inla_interpolate_mode(z + ii, ldz + ii);	\
-		if (use_improved_mode) {				\
-			double zm_orig = zm;				\
-			int m = 5;					\
-			int low_ = IMAX(0, i_max - m);			\
-			int high_ = IMIN(np-1, i_max + m);		\
-			int len = high_ - low_ + 1;			\
-			GMRFLib_spline_tp *lds = GMRFLib_spline_create_x(z + low_, ldz + low_, len, GMRFLib_INTPOL_TRANS_NONE, GMRFLib_INTPOL_CACHE_NONE, 0); \
-			if (lds == NULL) {				\
-				*d_mode = zm_orig;			\
-			} else {					\
-				double step_size[2] = {0.0};		\
-				for(int iter = 0; iter < 2; iter++) {	\
-					step_size[iter] = GMRFLib_spline_eval_deriv(zm, lds) / GMRFLib_spline_eval_deriv2(zm, lds); \
-					zm -= step_size[iter];		\
-				}					\
-				if ((ABS(step_size[0]) >= ABS(step_size[1]))) {	\
-					*d_mode = zm;			\
-				} else {				\
-					/* emergency option */		\
-					*d_mode = zm_orig;		\
-				}					\
-				GMRFLib_spline_free(lds);		\
-			}						\
-		} else {						\
-			*d_mode =  zm;					\
-		}							\
+		*d_mode = inla_mapped_mode(density, func, func_arg, tfunc); \
 	}
 
 #define _MAP_X(_x_user) (plain_case ? (_x_user) : \
