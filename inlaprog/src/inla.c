@@ -7318,16 +7318,14 @@ double inla_update_density(double *theta, inla_update_tp *arg)
 	}
 
 	/*
-	 * this is the normalizing constant
+	 * this is the normalizing constant. coordinate i is a split normal with scales stdev_corr_pos[i] and
+	 * stdev_corr_neg[i], which integrates to sqrt(2 pi) (stdev_corr_pos[i] + stdev_corr_neg[i]) / 2, and
+	 * 1/sqrt_eigen_values[i] is the Jacobian of z -> theta
 	 */
-	log_nc = 0.5 * arg->ntheta * log(2.0 * M_PI);
+	log_nc = 0.0;
 	for (i = 0; i < arg->ntheta; i++) {
-		if (corr) {
-			log_nc += -0.5 * (2.0 * log(gsl_vector_get(arg->sqrt_eigen_values, (unsigned int) i)) +
-					  0.5 * (log(SQR(arg->stdev_corr_pos[i])) + log(SQR(arg->stdev_corr_neg[i]))));
-		} else {
-			log_nc += -0.5 * (2.0 * log(gsl_vector_get(arg->sqrt_eigen_values, (unsigned int) i)));
-		}
+		sd = (corr ? (arg->stdev_corr_pos[i] + arg->stdev_corr_neg[i]) / 2.0 : 1.0);
+		log_nc += (0.5 * log(2.0 * M_PI) + log(sd)) - log(gsl_vector_get(arg->sqrt_eigen_values, (unsigned int) i));
 	}
 
 	/*
