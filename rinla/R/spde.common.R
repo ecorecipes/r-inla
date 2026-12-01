@@ -173,7 +173,7 @@ inla.matern.cov <- function(nu, kappa, x, d = 1, corr = FALSE, norm.corr = FALSE
             ok <- (y >= epsilon)
             if (nu <= 0) {
                 covariance <- y * 0
-                covariance[!ok] <- 1 - y / epsilon
+                covariance[!ok] <- 1 - y[!ok] / epsilon
             } else {
                 covariance <- y * 0
                 covariance[ok] <-
