@@ -564,6 +564,14 @@ typedef struct {
 	int mode_fixed;
 	int mode_use_mode;
 	int hessian_correct_skewness_only;
+
+	/*
+	 * cpo_manual in compact mode: the observations that the fit leaves out (their d[] set to zero), whose CPO and PIT it
+	 * computes from the fit (GMRFLib_ai_cpopit_manual), and their weights
+	 */
+	int cpo_manual_n;
+	int *cpo_manual_idx;
+	double *cpo_manual_d;
 } GMRFLib_ai_param_tp;
 
 /**
@@ -1160,6 +1168,8 @@ int GMRFLib_ai_vb_prepare_variance(int thread_id, int *lcache_idx,
 char *GMRFLib_ai_tag(int *iz, int len);
 double GMRFLib_ai_cpopit_integrate(int thread_id, double *cpo, double *pit, int idx, GMRFLib_density_tp * cpo_density, double d,
 				   GMRFLib_logl_tp * loglFunc, void *loglFunc_arg, double *x_vec);
+double GMRFLib_ai_cpopit_manual(int thread_id, double *cpo, double *pit, int idx, double mean, double stdev, double d,
+				GMRFLib_logl_tp * loglFunc, void *loglFunc_arg, double *x_vec, GMRFLib_ai_param_tp * ai_par);
 double *GMRFLib_ai_dic_integrate(int thread_id, int idx, GMRFLib_density_tp * density, double d, GMRFLib_logl_tp * loglFunc, void *loglFunc_arg,
 				 double *x_vec, double **ll_save, double **dmin_max);
 double GMRFLib_ai_po_integrate(int thread_id, double *po, double *po2, double *po3, int idx, GMRFLib_density_tp * po_density, double d,

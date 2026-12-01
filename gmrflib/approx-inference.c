@@ -1285,6 +1285,18 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			pit_theta[j] = w0 + dens_max;
 			failure_theta[j] = w0 + 2 * dens_max;
 		}
+		// cpo_manual: those the fit leaves out
+		for (int k = 0; ai_par->cpo_manual && k < ai_par->cpo_manual_n; k++) {
+			int j = ai_par->cpo_manual_idx[k];
+
+			if (!cpo_theta[j]) {
+				double *w0 = Calloc(3 * dens_max, double);
+
+				cpo_theta[j] = w0;
+				pit_theta[j] = w0 + dens_max;
+				failure_theta[j] = w0 + 2 * dens_max;
+			}
+		}
 	}
 	if (po) {
 		(*po) = Calloc(1, GMRFLib_ai_po_tp);
@@ -2398,6 +2410,16 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				Free(dmin_max);
 			}
 		}
+		if (!early_stop[dens_count] && cpo && ai_par->cpo_manual) {
+			for (int k = 0; k < ai_par->cpo_manual_n; k++) {
+				int i = ai_par->cpo_manual_idx[k];
+
+				failure_theta[i][dens_count] =
+				    GMRFLib_ai_cpopit_manual(thread_id, &cpo_theta[i][dens_count], &pit_theta[i][dens_count], i,
+							     lpred[i][dens_count]->user_mean, lpred[i][dens_count]->user_stdev,
+							     ai_par->cpo_manual_d[k], loglFunc, loglFunc_arg, lpred_mean, ai_par);
+			}
+		}
 
 		double *ll_info = NULL;
 
@@ -2837,6 +2859,38 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			}
 		}
 		Free(Z);
+
+		// cpo_manual: the fit is that without the observation, so pi(theta | y) needs no correction
+		if (ai_par->cpo_manual && ai_par->cpo_manual_n > 0) {
+			double *wm = Calloc(3 * ai_par->cpo_manual_n, double);
+
+			for (int k = 0; k < ai_par->cpo_manual_n; k++) {
+				int ii = ai_par->cpo_manual_idx[k];
+				double evalue = 0.0, evalue_pit = 0.0, evalue_fail = 0.0, evalue_one = 0.0;
+
+				for (int jjj = 0; jjj < probs->n; jjj++) {
+					int jj = probs->idx[jjj];
+
+					if (!ISNAN(cpo_theta[ii][jj])) {
+						evalue += cpo_theta[ii][jj] * probs->val[jjj];
+						evalue_pit += pit_theta[ii][jj] * probs->val[jjj];
+						evalue_one += probs->val[jjj];
+					}
+					evalue_fail += failure_theta[ii][jj] * probs->val[jjj];
+				}
+				(*cpo)->value[ii] = wm + 3 * k;
+				(*cpo)->pit_value[ii] = wm + 3 * k + 1;
+				(*cpo)->failure[ii] = wm + 3 * k + 2;
+				if (evalue_one > 0.0) {
+					(*cpo)->value[ii][0] = evalue / evalue_one;
+					(*cpo)->pit_value[ii][0] = (ISNAN(evalue_pit) ? NAN : TRUNCATE(evalue_pit / evalue_one, 0.0, 1.0));
+				} else {
+					(*cpo)->value[ii][0] = 0.0;
+					(*cpo)->pit_value[ii][0] = 0.0;
+				}
+				(*cpo)->failure[ii][0] = evalue_fail;
+			}
+		}
 
 		(*cpo)->mean_value = (*cpo)->gmean_value = 0.0;
 		if (preopt->Npred) {
@@ -7229,6 +7283,161 @@ double GMRFLib_ai_cpopit_integrate(int thread_id, double *cpo, double *pit, int 
 }
 
 #pragma GCC diagnostic pop
+
+typedef struct {
+	int thread_id;
+	int idx;
+	int cdf;
+	double mean;
+	double stdev;
+	double d;
+	double c;
+	double *x_vec;
+	GMRFLib_logl_tp *loglFunc;
+	void *loglFunc_arg;
+} GMRFLib_cpopit_manual_tp;
+
+static double GMRFLib_cpopit_manual_logg(double x, GMRFLib_cpopit_manual_tp *a)
+{
+	// the log-likelihood (weight 'd') plus the log of the predictor's density, up to a constant
+	double ll = 0.0;
+	int cache_idx = 0;
+
+	GMRFLib_CACHE_SET_IDX(cache_idx);
+	a->loglFunc(a->thread_id, &cache_idx, &ll, &x, 1, a->idx, a->x_vec, NULL, a->loglFunc_arg);
+	return a->d * ll - 0.5 * SQR((x - a->mean) / a->stdev);
+}
+
+static double GMRFLib_cpopit_manual_integrand(double x, void *arg)
+{
+	GMRFLib_cpopit_manual_tp *a = (GMRFLib_cpopit_manual_tp *) arg;
+	double value = 0.0;
+
+	if (a->cdf) {
+		double prob = 0.0;
+		int cache_idx = 0;
+
+		GMRFLib_CACHE_SET_IDX(cache_idx);
+		a->loglFunc(a->thread_id, &cache_idx, &prob, &x, -1, a->idx, a->x_vec, NULL, a->loglFunc_arg);
+		value = prob * exp(-0.5 * SQR((x - a->mean) / a->stdev));
+	} else {
+		value = exp(GMRFLib_cpopit_manual_logg(x, a) - a->c);
+	}
+	return (ISNAN(value) ? 0.0 : value);
+}
+
+double GMRFLib_ai_cpopit_manual(int thread_id, double *cpo, double *pit, int idx, double mean, double stdev, double d,
+				GMRFLib_logl_tp *loglFunc, void *loglFunc_arg, double *x_vec, GMRFLib_ai_param_tp *ai_par)
+{
+	/*
+	 * The CPO and PIT of observation 'idx', which the fit leaves out (cpo_manual), from the fit's Gaussian predictor
+	 * N(mean, stdev^2) at 'idx': cpo = int pi(y_idx | x)^d N(x; mean, stdev^2) dx and pit = int P(Y_idx <= y_idx | x)
+	 * N(x; mean, stdev^2) dx, by adaptive quadrature (GSL's qagp, relative tolerance 1e-10) over mean +- 40 stdev and
+	 * the integrand's mode +- 40 of its scale there, split at both centres +- (0, 1, 3, 8, 20) of their scales, so that a
+	 * likelihood far narrower than the predictor, or far in its tail, is not missed. A NaN of the likelihood (at an
+	 * extreme x) counts as zero. Without a distribution function, the PIT is NAN. Returns the failure indicator.
+	 */
+	const double splits[] = { -20.0, -8.0, -3.0, -1.0, 0.0, 1.0, 3.0, 8.0, 20.0 };
+	const int nsplits = sizeof(splits) / sizeof(double);
+	const double log_inv_sqrt_2pi = -0.918938533204672741780329736406;
+
+	GMRFLib_cpopit_manual_tp a = { thread_id, idx, 0, mean, stdev, d, 0.0, x_vec, loglFunc, loglFunc_arg };
+	int cache_idx = 0;
+
+	GMRFLib_CACHE_SET_IDX(cache_idx);
+	int has_cdf = (loglFunc(thread_id, &cache_idx, NULL, NULL, 0, idx, x_vec, NULL, loglFunc_arg) == GMRFLib_LOGL_COMPUTE_CDF);
+
+	// the integrand's mode and scale there, by Newton's method from the predictor's mean (its mean and sd if that fails)
+	double x_mode = mean, s_mode = stdev, x = mean, curvature = -1.0 / SQR(stdev);
+	int ok = 1;
+
+	for (int iter = 0; iter < 100; iter++) {
+		double ta = 0.0, tb = 0.0, tc = 0.0;
+
+		GMRFLib_2order_taylor(thread_id, &cache_idx, &ta, &tb, &tc, NULL, d, x, idx, x_vec, loglFunc, loglFunc_arg,
+				      &(ai_par->step_len), &(ai_par->stencil));
+		double g1 = tb - (x - mean) / SQR(stdev);
+		double g2 = tc - 1.0 / SQR(stdev);
+
+		if (!(isfinite(g1) && isfinite(g2) && g2 < 0.0)) {
+			ok = 0;
+			break;
+		}
+		double step = -g1 / g2;
+
+		x += step;
+		curvature = g2;
+		if (ABS(step) <= 1.0e-10 * DMAX(1.0, ABS(x))) {
+			break;
+		}
+	}
+	if (ok) {
+		double lg = GMRFLib_cpopit_manual_logg(x, &a);
+
+		if (isfinite(lg) && lg >= GMRFLib_cpopit_manual_logg(mean, &a)) {
+			x_mode = x;
+			s_mode = sqrt(-1.0 / curvature);
+		}
+	}
+
+	a.c = GMRFLib_cpopit_manual_logg(x_mode, &a);
+	if (!isfinite(a.c)) {
+		*cpo = DBL_MIN;
+		*pit = (has_cdf ? 0.0 : NAN);
+		return 1.0;
+	}
+
+	double lo = DMIN(mean - 40.0 * stdev, x_mode - 40.0 * s_mode);
+	double hi = DMAX(mean + 40.0 * stdev, x_mode + 40.0 * s_mode);
+	double pts[2 * 9 + 2];
+	int npts = 0;
+
+	pts[npts++] = lo;
+	for (int k = 0; k < nsplits; k++) {
+		double p1 = mean + splits[k] * stdev, p2 = x_mode + splits[k] * s_mode;
+
+		if (p1 > lo && p1 < hi) {
+			pts[npts++] = p1;
+		}
+		if (p2 > lo && p2 < hi) {
+			pts[npts++] = p2;
+		}
+	}
+	pts[npts++] = hi;
+	qsort(pts + 1, (size_t) (npts - 2), sizeof(double), GMRFLib_dcmp);
+	int nn = 1;
+
+	for (int k = 1; k < npts; k++) {
+		if (pts[k] > pts[nn - 1]) {
+			pts[nn++] = pts[k];
+		}
+	}
+	npts = nn;
+
+	size_t limit = 1000;
+	gsl_integration_workspace *work = gsl_integration_workspace_alloc(limit);
+	gsl_function F;
+	double result = 0.0, abserr = 0.0;
+
+	F.function = GMRFLib_cpopit_manual_integrand;
+	F.params = (void *) &a;
+
+	a.cdf = 0;
+	gsl_integration_qagp(&F, pts, (size_t) npts, 0.0, 1.0e-10, limit, work, &result, &abserr);
+	*cpo = DMAX(DBL_MIN, exp(a.c + log_inv_sqrt_2pi) / stdev * result);
+
+	if (has_cdf) {
+		a.cdf = 1;
+		result = 0.0;
+		gsl_integration_qagp(&F, pts, (size_t) npts, 0.0, 1.0e-10, limit, work, &result, &abserr);
+		*pit = TRUNCATE(exp(log_inv_sqrt_2pi) / stdev * result, 0.0, 1.0);
+	} else {
+		*pit = NAN;
+	}
+	gsl_integration_workspace_free(work);
+
+	return 0.0;
+}
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
