@@ -166,13 +166,16 @@ inla.cut <- function(result, split.by, mc.cores = NULL, debug = FALSE) {
                     }
                 }
 
-                ## Calculate p-values from linear predictor:
+                ## Calculate p-values from linear predictor: Delta has as many degrees of freedom as
+                ## inla.ginv() keeps singular values (above min.eigen.value times the largest); none
+                ## kept (sigma.diff = 0) gives p = 1
                 min.eigen.value <- 1E-3
                 lin.pred.mu <- mu.diff
                 lin.pred.sigma <- sigma.diff
-                lin.pred.df <- sum(eigen(lin.pred.sigma)$values > min.eigen.value)
+                lin.pred.d <- svd(lin.pred.sigma)$d
+                lin.pred.df <- sum(lin.pred.d > max(min.eigen.value * lin.pred.d[1L], 0.0))
                 lin.pred.Delta <- t(lin.pred.mu) %*% inla.ginv(lin.pred.sigma, tol = min.eigen.value) %*% lin.pred.mu
-                pval <- 1 - pchisq(as.numeric(lin.pred.Delta), df = lin.pred.df)
+                pval <- if (lin.pred.df > 0) 1 - pchisq(as.numeric(lin.pred.Delta), df = lin.pred.df) else 1
                 my.debug(split.idx, "of", split.len, ": p-value:", round(pval, 4), "df:", lin.pred.df)
                 return(pval)
             }), mc.cores = mc.cores
