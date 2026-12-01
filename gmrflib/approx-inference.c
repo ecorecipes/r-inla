@@ -1516,8 +1516,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 							    ("Stupid local search strategy used: This is usually a sign of a ill-defined model and/or non-informative data.");
 							misc_output->warnings[n_warnings] = NULL;
 						}
-						stupid_mode_iter++;
 					}
+					stupid_mode_iter++;
 
 					if (log_dens_mode_save > log_dens_mode && stupid_mode_iter > ai_par->stupid_search_max_iter) {
 						if (ai_par->fp_log) {
