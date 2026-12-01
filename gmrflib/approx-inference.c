@@ -2520,9 +2520,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	}
 	adj_weights = Calloc(dens_max, double);
 
-	if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_CCD && nhyper == 1) {
+	if (ai_par->adjust_weights && (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_GRID
+				       || (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_CCD && nhyper == 1))) {
 		/*
-		 * the CCD case, this is already done above, except for the case where nhyper=1.
+		 * as in classic mode: the grid, and the CCD case for nhyper=1 (for nhyper > 1 this is done above)
 		 */
 		GMRFLib_ai_adjust_integration_weights(adj_weights, weights, izs, dens_max, nhyper, ai_par->dz);
 	} else {
