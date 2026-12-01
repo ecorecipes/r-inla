@@ -301,8 +301,8 @@ inla.pc.multvar.sphere.core <- function(
 
     ## x = Lam.sqrt %*% V^T z
     ## and z is such that  x^T H x = z^T z
-    x.to.z <- Lam.sqrt %*% t(V)
-    z.to.x <- V %*% rep.Lam.sqrt
+    x.to.z <- as.matrix(Lam.sqrt %*% t(V))
+    z.to.x <- as.matrix(V %*% rep.Lam.sqrt)
 
     if (mode == "r") {
         X <- inla.pc.multvar.sphere.r.core(n, p = p, lambda = lambda, h = h)
