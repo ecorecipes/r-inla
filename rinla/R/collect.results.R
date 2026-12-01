@@ -456,7 +456,7 @@
                 Q <- readBin(fp, numeric(), configs$nz)
                 Qinv <- readBin(fp, numeric(), configs$nz)
                 Qprior <- readBin(fp, numeric(), configs$n)
-                dif <- which(configs$i != configs$j)
+                dif <- which(configs.i != configs.j)
                 if (length(dif) > 0L) {
                     iadd <- configs.j[dif] ## yes, its the transpose part
                     jadd <- configs.i[dif] ## yes, its the transpose part
@@ -640,7 +640,7 @@
                     lpred.mean.variance <- cbind(mean = lpred.mean[idx], variance = lpred.variance[idx])
                 }
 
-                dif <- which(configs$i != configs$j)
+                dif <- which(configs.i != configs.j)
                 if (length(dif) > 0L) {
                     iadd <- configs.j[dif] ## yes, its the transpose part
                     jadd <- configs.i[dif] ## yes, its the transpose part
@@ -652,7 +652,7 @@
                     Qadd <- c()
                     Qinvadd <- c()
                 }
-                dif <- which(configs$iprior != configs$jprior)
+                dif <- which(configs.iprior != configs.jprior)
                 if (length(dif) > 0L) {
                     iprioradd <- configs.jprior[dif] ## yes, its the transpose part
                     jprioradd <- configs.iprior[dif] ## yes, its the transpose part
