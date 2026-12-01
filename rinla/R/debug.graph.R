@@ -54,6 +54,11 @@
 
     cat("* Size of the graph is N=", N, "\n")
 
+    ## the nodes are numbered from 0 or from 1, as the inla program and inla.read.graph() detect it
+    nodes <- unlist(lapply(xx[-1], function(line) to.ints(line)[-2]))
+    base <- if (length(nodes) > 0L && min(nodes) == 0L) 0L else 1L
+    cat("* The nodes are numbered from", base, "\n")
+
     for (i in 2:length(xx)) {
         cat("* Read line", i, "...")
 
@@ -65,16 +70,10 @@
             stop("Number of neigbours  (x[2]) does not correspond to the number of elements in that line")
         }
 
-        check <- all(sapply(x[-2], function(ii, N) {
-            return(ii >= 1L & ii <= N)
-        }, N = N))
+        check <- all(x[-2] >= base & x[-2] <= N - 1L + base)
         if (!check) {
             cat("\n*** ERROR IN THIS LINE: x = ", x, "\n")
-            if (min(x[-2]) == 0L) {
-                stop("Minimum node is 0, which is not/no longer, allowed.")
-            } else {
-                stop("One of more of the nodes are (x[-2]) outside the legal range: [1, ...,", N, "]\n")
-            }
+            stop("One or more of the nodes (x[-2]) are outside the legal range: [", base, ", ...,", N - 1L + base, "]\n")
         }
         if (x[2L] > 0L) {
             check <- all(x[1L] != x[-c(1L, 2L)])
@@ -97,7 +96,7 @@
     cat("\n")
     cat("* I will now try to read the graph properly using inla.read.graph().\n")
     cat("* If there are any errors in the following, then recall\n")
-    cat("* that the numbering for lines and nodes, are 0-based (and NOT 1-based)!\n")
+    cat("* that the nodes are numbered from ", base, " in this file.\n", sep = "")
 
     if (inla.os("linux") || inla.os("mac") || inla.os("mac.arm64")) {
         s <- system(paste(shQuote(inla.binary.path(check = TRUE)), "-s -m graph", shQuote(graph.file)), intern = TRUE)
