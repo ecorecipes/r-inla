@@ -108,6 +108,9 @@
                             ...,
                             envir = parent.frame()) {
     mcall <- match.call(expand.dots = TRUE)
+    ## the objects that the interaction terms refer to are assigned into the formula's environment: a private one,
+    ## whose parent is the caller's, so that every other name resolves as before
+    environment(formula) <- new.env(parent = environment(formula))
     ft <- paste("~", mcall$control.st$time)
     if (ft == "~ ") {
         time <- tname <- NULL
