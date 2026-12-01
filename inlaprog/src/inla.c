@@ -3600,8 +3600,8 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 				val += PRIOR_EVAL(mb->f_prior[i][0], &log_precision);
 			}
 
-			if (mb->f_prior[i][1].id == P_REF_AR) {
-				// joint reference prior
+			if (mb->f_prior[i][1].id == P_REF_AR || mb->f_prior[i][1].id == P_PC_AR) {
+				// joint reference prior, or the joint pc prior
 				val += PRIOR_EVAL(mb->f_prior[i][1], pacf_intern);
 			} else {
 				// sequential pc prior. No need to use AR_MAXTHETA there
