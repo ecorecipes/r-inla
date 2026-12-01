@@ -27,17 +27,20 @@ nothing here is meant to replace upstream R-INLA.
 
   Topic branches whose fix is not on `fixes`: the behaviour is kept by the
   Julia implementation's R-INLA-compatible mode, so `fixes` keeps it too
-  (`fix/044`, `fix/045`, `fix/046`, `fix/076`, `fix/077`, `fix/079`,
-  `fix/094`, `fix/110`), the fix changes results that are not bugs
-  (`fix/081`, a replacement of the Gauss–Hermite rule for licensing
-  reasons), it enables an option with known problems (`fix/083`), or it
-  changes only an example of the documentation (`fix/109`). Two are on
-  `fixes` in part: `fix/057` (the loglogisticsurv label only) and `fix/030`
-  (`inla.pc.ddof()` only; the program's pc.dof table, which the
-  R-INLA-compatible mode reproduces, is unchanged). `fix/095`
-  (`inla.cpo()`) implements `cpo.manual` in compact mode as the Julia
-  implementation computes it (a fit without the observation, and its CPO
-  and PIT by adaptive quadrature against the fit's Gaussian predictor);
+  (`fix/044`, `fix/045`, `fix/046`, `fix/068`, `fix/076`, `fix/077`,
+  `fix/079`, `fix/094`, `fix/110`, `fix/112`, `fix/113`), the Julia
+  implementation has no counterpart (`fix/115`, the configurations'
+  matrices), the fix changes results that are not bugs (`fix/081`, a
+  replacement of the Gauss–Hermite rule for licensing reasons), it enables
+  an option with known problems (`fix/083`), or it changes only an example
+  of the documentation (`fix/109`). `fix/068` was on `fixes` until the
+  Julia implementation's `inla_rerun` took the official stencil (a revert
+  commit). Two are on `fixes` in part: `fix/057` (the loglogisticsurv
+  label only) and `fix/030` (`inla.pc.ddof()` only; the program's pc.dof
+  table, which the R-INLA-compatible mode reproduces, is unchanged).
+  `fix/095` (`inla.cpo()`) implements `cpo.manual` in compact mode as the
+  Julia implementation computes it (a fit without the observation, and its
+  CPO and PIT by adaptive quadrature against the fit's Gaussian predictor);
   classic mode's manual CPO is left as it is. `fix/098` (the log densities
   of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
