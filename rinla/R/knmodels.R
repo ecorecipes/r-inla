@@ -212,8 +212,9 @@
             (!is.null(x$rankdef)) |
             (x$model %in% c("rw1", "rw2", "besag", 'bym', 'bym2'))) * r.size
             ##          print(r.size.r)
-            j.s <- which(r.size.r == .no.of.s)
-            j.t <- which(r.size.r == .no.of.t)
+            ## the main temporal effect is not a spatial one, and vice versa, when there are as many areas as times
+            j.s <- which(r.size.r == .no.of.s & !(rterms %in% tname))
+            j.t <- which(r.size.r == .no.of.t & !(rterms %in% sname))
             if (length(j.s) > 1) {
                 stop("Too many spatial effects with rank deficiency.")
             }
