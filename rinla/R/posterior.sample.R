@@ -632,12 +632,9 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
                 dig <- sh.cache$dig
                 s <- sh.cache$s
                 skew.splines <- sh.cache$skew.splines
-                skew.splines.jac <- sh.cache$skew.splines.jac
                 speed.fsn <- sh.cache$speed.fsn
-                mean.GA <- cs$config[[k]]$mean
                 mean.SN <- cs$config[[k]]$improved.mean
                 sigma.th <- sqrt(diag(cs$config[[k]]$Qinv))
-                val.max <- (mean.GA - mean.SN) / sigma.th
                 skew.val <- cs$config[[k]]$skewness
                 ## if the skewness is NA then we simply put 0
                 skew.val[which(is.na(skew.val))] <- 0
@@ -656,15 +653,6 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
                     C.th <- xx$logdens
                 } else {
                     skew.val.not <- skew.val[zero.not]
-                    val.max.not <- val.max[zero.not]
-                    ## 'dsn' evaluations by interpolation
-                    dsn.not <- speed.fsn(s = s.new, x = val.max.not, skew = skew.val.not, fun.splines = skew.splines.jac, deriv = 1)
-                    ## 'psn' evaluations by interpolation
-                    psn.not <- speed.fsn(s = s.new, x = val.max.not, skew = skew.val.not, fun.splines = skew.splines.jac)
-                    dsn.new <- dnorm(val.max)
-                    dsn.new[zero.not] <- dsn.not
-                    psn.new <- pnorm(val.max)
-                    psn.new[zero.not] <- psn.not
                     if (length(sel.map) < length(skew.val)) {
                         mean.SN <- mean.SN[sel.map]
                         sigma.th <- sigma.th[sel.map]
@@ -683,7 +671,10 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
                     sample.corr <- xx$sample
                     sample.store <- sigma.th.not * fast.qsn + mean.SN.not
                     sample.corr[zero.not, ] <- sample.store[seq_len(nrow(sample.store)), ]
-                    C.th <- xx$logdens + sum(log(dsn.new)) - sum(log(dnorm(qnorm(psn.new))))
+                    ## the log-Jacobian of the map at each draw: the derivative of the qsn spline at x.val.not
+                    dqsn <- matrix(speed.fsn(s = s.new, x = c(x.val.not), skew = rep(skew.val.not, ncol(x.val.not)),
+                                             fun.splines = skew.splines, deriv = 1), nrow = nrow(x.val.not))
+                    C.th <- xx$logdens - colSums(log(dqsn))
                 }
             }
             for (i in 1:n.idx[k]) {
