@@ -367,7 +367,15 @@
     )
 
     for (i in seq_along(n.sel)) {
-        val <- sn::qsn(q.many, xi = dsn.xi[i], omega = dsn.omega[i], alpha = dsn.alpha[i])
+        ## sn::qsn()'s Newton iteration does not converge in the tails for |alpha| above about 6.9
+        ## (skewness 0.92); fall back to its bracketing solver, with a tolerance fit for the tails
+        val <- tryCatch(
+            sn::qsn(q.many, xi = dsn.xi[i], omega = dsn.omega[i], alpha = dsn.alpha[i]),
+            error = function(e) {
+                sn::qsn(q.many, xi = dsn.xi[i], omega = dsn.omega[i], alpha = dsn.alpha[i],
+                        solver = "RFB", tol = 1e-12)
+            }
+        )
         dsn.eval <- sn::dsn(val, xi = dsn.xi[i], omega = dsn.omega[i], alpha = dsn.alpha[i])
         obj[[i]] <- cbind(val, dsn.eval)
         colnames(obj[[i]]) <- c("x", "y")
