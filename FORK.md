@@ -41,8 +41,13 @@ nothing here is meant to replace upstream R-INLA.
   `fix/095` (`inla.cpo()`) implements `cpo.manual` in compact mode as the
   Julia implementation computes it (a fit without the observation, and its
   CPO and PIT by adaptive quadrature against the fit's Gaussian predictor);
-  classic mode's manual CPO is left as it is. `fix/098` (the log densities
-  of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
+  classic mode's manual CPO is left as it is. `fix/118` (the
+  interpolated marginals of the hyperparameters) scales `numint.abserr` at
+  each point with the integral's fall-off, `exp(-t^2/2)`, and drops the
+  points whose estimate is not positive, as the Julia implementation does;
+  another rule that makes the integrals converge would give marginals that
+  agree to the integrals' accuracy, not bit for bit. `fix/098` (the log
+  densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
   implementation evaluates the skew-normal exactly where R-INLA uses its
   spline tables and `sn::qsn()`'s solvers.
