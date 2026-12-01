@@ -37,7 +37,10 @@ nothing here is meant to replace upstream R-INLA.
   (`inla.cpo()`) is on `fixes` although the Julia implementation repairs
   `inla.cpo()` differently: it refits without the observation instead of
   using classic mode's manual CPO, so the two agree only up to their
-  approximations.
+  approximations. Likewise `fix/098` (the log densities of skew-corrected
+  draws) and `fix/099` (`inla.1djmarginal()`): the Julia implementation
+  evaluates the skew-normal exactly where R-INLA uses its spline tables and
+  `sn::qsn()`'s solvers.
 
 Bugs already fixed upstream have no topic branch.
 
