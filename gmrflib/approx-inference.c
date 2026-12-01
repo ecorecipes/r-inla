@@ -8124,10 +8124,13 @@ int GMRFLib_ai_marginal_one_hyperparamter(GMRFLib_density_tp **density, int idx,
 				points[i] = extra_points[ii];
 			}
 
+			// the integrand is at most 1 and its integral falls off like exp(-points[i]^2/2): an absolute tolerance
+			// that is not scaled with it accepts the first, possibly negative, estimate in the tails
+			abs_err *= exp(-0.5 * SQR(points[i]));
 			retval = adapt_integrate(GMRFLib_ai_integrator_func, arg[thread], (unsigned int) (nhyper - 1),
 						 (const double *) theta_min, (const double *) theta_max, max_eval, abs_err, rel_err, &value, &err);
-			value = DMAX(DBL_MIN, value);
-			ldens_values[i] = log(value);
+			// a non-positive estimate carries no information; GMRFLib_density_create() drops infinite values
+			ldens_values[i] = (value > 0.0 ? log(value) : -INFINITY);
 			if (retval) {
 #pragma omp critical (Name_8a7281e161252d30ef221c00a3554c5a81e762b4)
 				{
