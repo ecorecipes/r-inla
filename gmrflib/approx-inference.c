@@ -1837,6 +1837,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 				zz[k] = step;
 				GMRFLib_ai_z2theta(ttheta, nhyper, theta_mode, zz, sqrt_eigen_values, eigen_vectors);
+				// start from the latent field at the mode, not from the one the previous evaluation left in the store
+				GMRFLib_opt_f_intern(thread_id, theta_mode, &llog_dens, &ierr, s, NULL, NULL);
 				GMRFLib_opt_f_intern(thread_id, ttheta, &llog_dens, &ierr, s, NULL, NULL);
 				llog_dens *= -1.0;
 				f0 = log_dens_mode - llog_dens;
@@ -1844,6 +1846,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 				zz[k] = -step;
 				GMRFLib_ai_z2theta(ttheta, nhyper, theta_mode, zz, sqrt_eigen_values, eigen_vectors);
+				// start from the latent field at the mode, not from the one the previous evaluation left in the store
+				GMRFLib_opt_f_intern(thread_id, theta_mode, &llog_dens, &ierr, s, NULL, NULL);
 				GMRFLib_opt_f_intern(thread_id, ttheta, &llog_dens, &ierr, s, NULL, NULL);
 				llog_dens *= -1.0;
 				f0 = log_dens_mode - llog_dens;
