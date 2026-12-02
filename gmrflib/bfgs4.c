@@ -967,10 +967,12 @@ static int minimize(gsl_function_fdf *fn, vector_bfgs4_state_t *state, double rh
 
 	GMRFLib_opt_f_omp(thetas, na, fun, &ierr);
 
-	// remove possible Inf values (do nan's in the same round...)
+	// remove possible Inf values (do nan's in the same round...), with their alphas
+	size_t na_all = na;
 	for (i = j = 0; i < na; i++) {
 		if (!(ISINF(fun[i]) || ISNAN(fun[i]))) {
 			if (j < i) {
+				aa[j] = aa[i];
 				fun[j] = fun[i];
 				Memcpy(thetas[j], thetas[i], dim * sizeof(double));
 			}
@@ -1030,7 +1032,7 @@ static int minimize(gsl_function_fdf *fn, vector_bfgs4_state_t *state, double rh
 	}
 	*alpha_new = aa_min;
 
-	for (i = 0; i < na; i++) {
+	for (i = 0; i < na_all; i++) {
 		Free(thetas[i]);
 	}
 	Free(thetas);
