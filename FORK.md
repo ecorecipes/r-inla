@@ -56,7 +56,13 @@ nothing here is meant to replace upstream R-INLA.
   took a concave fit's maximum (bfgs3's fallback where its sectioning
   stalls, and bfgs4's parallel sectioning with `parallel.linesearch`), and
   `fix/121` keeps the parallel sectioning's steps with their values when
-  it drops non-finite ones. `fix/098` (the log
+  it drops non-finite ones. `fix/122` takes the steps of the VB correction
+  of the mean in units of the nodes' sds (their covariance columns scaled
+  by 1/sd), so that the `FLT_EPSILON` added to its matrix, and the
+  threshold of its pseudo-inverse, are relative to each node's variance
+  and the correction does not depend on the units of the covariates, as
+  the Julia implementation does; elsewhere the corrections change in their
+  last digits. `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
   implementation evaluates the skew-normal exactly where R-INLA uses its
