@@ -61,8 +61,10 @@ nothing here is meant to replace upstream R-INLA.
   by 1/sd), so that the `FLT_EPSILON` added to its matrix, and the
   threshold of its pseudo-inverse, are relative to each node's variance
   and the correction does not depend on the units of the covariates, as
-  the Julia implementation does; elsewhere the corrections change in their
-  last digits. `fix/098` (the log
+  the Julia implementation does; elsewhere the corrections take other
+  steps and stop at other points, which moves posterior means by up to
+  1e-3 sd in the Julia implementation's tests (3e-8 sd typically).
+  `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
   implementation evaluates the skew-normal exactly where R-INLA uses its
