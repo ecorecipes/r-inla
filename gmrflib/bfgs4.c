@@ -740,7 +740,7 @@ int bfgs4_robust_minimize(double *xmin, double *ymin, int nn, double *x, double 
 		}
 	}
 
-	int max_iter = 10;
+	int max_iter = 10, convex = 1;
 
 	for (int iter = 0; iter < max_iter; iter++) {
 		double val, grad;
@@ -759,6 +759,11 @@ int bfgs4_robust_minimize(double *xmin, double *ymin, int nn, double *x, double 
 			xtmp *= x_min;
 		}
 
+		if (!(grad > 0.0)) {
+			// the fit is not convex here, and the Newton step would go to its maximum (or to +-Inf or NaN)
+			convex = 0;
+			break;
+		}
 		double ddx = -val / grad;
 
 		x_min += ddx;
@@ -767,11 +772,20 @@ int bfgs4_robust_minimize(double *xmin, double *ymin, int nn, double *x, double 
 		}
 	}
 
-	y_min = gsl_vector_get(c, 0);
-	xtmp = x_min;
-	for (j = 1; j < p; j++) {
-		y_min += gsl_vector_get(c, j) * xtmp;
-		xtmp *= x_min;
+	if (convex) {
+		y_min = gsl_vector_get(c, 0);
+		xtmp = x_min;
+		for (j = 1; j < p; j++) {
+			y_min += gsl_vector_get(c, j) * xtmp;
+			xtmp *= x_min;
+		}
+	} else {
+		// a fit without a minimum: the best point, as when the fit fails
+		int iidx = 0;
+
+		GMRFLib_min_value(y, nn, &iidx);
+		x_min = x[iidx];
+		y_min = y[iidx];
 	}
 
 	gsl_matrix_free(X);
