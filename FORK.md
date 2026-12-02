@@ -46,7 +46,17 @@ nothing here is meant to replace upstream R-INLA.
   each point with the integral's fall-off, `exp(-t^2/2)`, and drops the
   points whose estimate is not positive, as the Julia implementation does;
   another rule that makes the integrals converge would give marginals that
-  agree to the integrals' accuracy, not bit for bit. `fix/098` (the log
+  agree to the integrals' accuracy, not bit for bit. `fix/119`
+  (`control.inla`'s `diagonal`) keeps the diagonal in the trust region's
+  damped precision, `(Q + d)(1 + lambda) + lambda`, and in `config$Q`, as
+  the Julia implementation does; with the default `diagonal = 0` the
+  program computes as before, bit for bit. `fix/120` takes the robust
+  quadratic fit's Newton step only where the fit is convex, and otherwise
+  the best point seen, so the optimiser's path changes where a line search
+  took a concave fit's maximum (bfgs3's fallback where its sectioning
+  stalls, and bfgs4's parallel sectioning with `parallel.linesearch`), and
+  `fix/121` keeps the parallel sectioning's steps with their values when
+  it drops non-finite ones. `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
   implementation evaluates the skew-normal exactly where R-INLA uses its
