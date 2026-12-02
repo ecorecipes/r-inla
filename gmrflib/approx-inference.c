@@ -1019,7 +1019,8 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 
 				for (int kk = 0; kk < ntimes; kk++) {
 					for (int i = 0; i < graph->n; i++) {
-						c_new[i] = lambda * Qfunc(thread_id, i, i, NULL, Qfunc_arg) + lambda * c[i] + lambda;
+						// keep the diagonal c in the damped precision, (Q + c)(1 + lambda) + lambda, as c_new replaces c
+						c_new[i] = c[i] + lambda * Qfunc(thread_id, i, i, NULL, Qfunc_arg) + lambda * c[i] + lambda;
 						if (x && (ISNAN(x[i]) || ISINF(x[i]))) {
 							x[i] = mode[i];
 						}
@@ -2425,7 +2426,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		if (!early_stop[dens_count] && misc_output->configs_preopt) {
 			GMRFLib_ai_store_config_preopt(thread_id, misc_output, nhyper, theta_local, log_dens, log_dens_orig,
 						       ai_store_id->problem, mean_corrected, preopt, Qfunc, Qfunc_arg,
-						       cpodens_moments, gcpodens_moments, ll_info, lpred_mean, lpred_variance, c_corrected);
+						       cpodens_moments, gcpodens_moments, ll_info, lpred_mean, lpred_variance, c,
+						       c_corrected);
 			free_if_not_configs = 0;
 		}
 
@@ -6547,7 +6549,8 @@ int GMRFLib_ai_vb_fit_gaussian(int thread_id, double *ell, double *fitted_mean, 
 int GMRFLib_ai_store_config_preopt(int thread_id, GMRFLib_ai_misc_output_tp *mo, int ntheta, double *theta, double log_posterior,
 				   double log_posterior_orig, GMRFLib_problem_tp *problem, double *mean_corrected,
 				   GMRFLib_preopt_tp *preopt, GMRFLib_Qfunc_tp *Qfunc, void *Qfunc_arg, double *cpodens_moments,
-				   double *gcpodens_moments, double *ll_info, double *lpred_mean, double *lpred_variance, double *c_corrected)
+				   double *gcpodens_moments, double *ll_info, double *lpred_mean, double *lpred_variance, double *c,
+				   double *c_corrected)
 {
 	if (!mo || !(mo->configs_preopt)) {
 		return GMRFLib_SUCCESS;
@@ -6651,11 +6654,11 @@ int GMRFLib_ai_store_config_preopt(int thread_id, GMRFLib_ai_misc_output_tp *mo,
 	g = preopt->preopt_graph;
 	if (lite) {
 		for (ii = k = 0; ii < g->n; ii++) {
-			Q[k++] = Qfunc(thread_id, ii, ii, NULL, Qfunc_arg) + (c_corrected ? c_corrected[ii] : 0.0);
+			Q[k++] = Qfunc(thread_id, ii, ii, NULL, Qfunc_arg) + (c ? c[ii] : 0.0) + (c_corrected ? c_corrected[ii] : 0.0);
 		}
 	} else {
 		for (ii = k = 0; ii < g->n; ii++) {
-			Q[k++] = Qfunc(thread_id, ii, ii, NULL, Qfunc_arg) + (c_corrected ? c_corrected[ii] : 0.0);
+			Q[k++] = Qfunc(thread_id, ii, ii, NULL, Qfunc_arg) + (c ? c[ii] : 0.0) + (c_corrected ? c_corrected[ii] : 0.0);
 			for (kk = 0; kk < g->lnnbs[ii]; kk++) {
 				jj = g->lnbs[ii][kk];
 				Q[k++] = Qfunc(thread_id, ii, jj, NULL, Qfunc_arg);
