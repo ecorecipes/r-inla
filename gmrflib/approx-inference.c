@@ -5530,6 +5530,20 @@ int GMRFLib_ai_vb_correct_mean_preopt(int thread_id,
 #undef CODE_BLOCK
 	}
 
+	// take the steps in units of the nodes' sds: scale the columns of M (the rows of Mt) by 1/sd, so that MM = M^T Q M
+	// is about the nodes' correlation matrix, and the FLT_EPSILON added to its diagonal and the threshold of its
+	// pseudo-inverse are relative to the nodes' variances. unscaled, they are absolute, in the units of the nodes'
+	// variances, and the correction depends on these units (the units of the covariates of fixed effects, say)
+	for (int jj = 0; jj < vb_idx->n; jj++) {
+		int j = vb_idx->idx[jj];
+		double scale = (sd[j] > 0.0 ? 1.0 / sd[j] : 1.0);
+		double *ptr = gsl_matrix_ptr(Mt, jj, 0);
+
+		for (int i = 0; i < graph->n; i++) {
+			ptr[i] *= scale;
+		}
+	}
+
 	int try_first = 1;				       /* assume MM matrix is non-singular first, if it is, switch stratgy */
 	double *dxs = Calloc(niter, double);
 	Assert(dxs);
