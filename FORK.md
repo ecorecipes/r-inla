@@ -64,6 +64,10 @@ nothing here is meant to replace upstream R-INLA.
   the Julia implementation does; elsewhere the corrections take other
   steps and stop at other points, which moves posterior means by up to
   1e-3 sd in the Julia implementation's tests (3e-8 sd typically).
+  `fix/123` evaluates the log posterior at the mode before each of the two
+  evaluations of the skewness correction, so that each starts from the
+  mode's latent field, as the Julia implementation does; elsewhere that
+  changes where later inner optimisations start, and so their last bits.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
