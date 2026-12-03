@@ -76,7 +76,9 @@ nothing here is meant to replace upstream R-INLA.
   along the combinations that the constraints fix, and the steps followed
   the rounding in the gradient there (0.3 sd in a restricted spatial
   regression), as the Julia implementation does. Combinations of rows that
-  each also reach other nodes are not found.
+  each also reach other nodes are not found. Elsewhere (a sum to zero over
+  a small term) only the last bits change: posterior means move by 1e-12
+  sd typically and by at most 7e-4 sd in the Julia implementation's tests.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
