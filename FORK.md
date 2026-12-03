@@ -15,7 +15,8 @@ nothing here is meant to replace upstream R-INLA.
   (upstream `devel` when the reports were written, and the commit closest
   to the 26.11.21 release), ready to become an upstream pull request. `NNN`
   is the number of the report. The commit message says what was wrong and
-  what the fix does.
+  what the fix does. `fix/124` is the exception: a single commit on
+  `fix/122`, whose units it needs (the two belong in one pull request).
 * **`fixes`**: b696fc7 plus
   * the fixes that the Julia implementation applies (cherry-picked from the
     topic branches, one commit each), and the documentation and licensing
@@ -68,6 +69,14 @@ nothing here is meant to replace upstream R-INLA.
   evaluations of the skewness correction, so that each starts from the
   mode's latent field, as the Julia implementation does; elsewhere that
   changes where later inner optimisations start, and so their last bits.
+  `fix/124` adds `c W W^T` to the VB correction's matrix, `W` an orthonormal
+  basis (modified Gram-Schmidt) of the constraint rows that lie on the
+  corrected nodes, in the units of the steps, and `c` the matrix's largest
+  diagonal element: with `fix/122` alone the matrix was only `FLT_EPSILON`
+  along the combinations that the constraints fix, and the steps followed
+  the rounding in the gradient there (0.3 sd in a restricted spatial
+  regression), as the Julia implementation does. Combinations of rows that
+  each also reach other nodes are not found.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
