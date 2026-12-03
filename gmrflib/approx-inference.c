@@ -5629,6 +5629,77 @@ int GMRFLib_ai_vb_correct_mean_preopt(int thread_id,
 		}
 	}
 
+	// the combinations of the corrected nodes that the linear constraints fix. a constraint row whose coefficients
+	// vanish off the corrected nodes gives, in the units of the steps (its coefficients times the nodes' sds), a
+	// direction w with M w = 0, as M's columns are covariances under the constraints. MM is only FLT_EPSILON along w,
+	// and its inverse multiplies the rounding in the gradient along w by 1/FLT_EPSILON: the steps can follow that
+	// rounding without converging, and the means then leave the constraints. take an orthonormal basis of these
+	// directions (modified Gram-Schmidt, dropping those numerically in the span of the previous ones; explicit fma's,
+	// so that the result does not depend on the compiler's contractions) and add c W W^T to MM below, c its largest
+	// diagonal element, so that the steps leave these combinations, which cannot move the field, alone. combinations
+	// of rows that also reach other nodes are not found
+	int n_fixed = 0;
+	double *W_fixed = NULL;				       /* n_fixed orthonormal columns of length vb_idx->n */
+	GMRFLib_constr_tp *constr = ai_store->problem->sub_constr;
+
+	if (constr && constr->nc > 0) {
+		int nc = constr->nc;
+		int nv = vb_idx->n;
+		char *in_vb = Calloc(graph->n, char);
+		char *outside = Calloc(nc, char);
+
+		for (int jj = 0; jj < nv; jj++) {
+			in_vb[vb_idx->idx[jj]] = 1;
+		}
+		for (int i = 0; i < graph->n; i++) {
+			if (!in_vb[i]) {
+				double *a = constr->a_matrix + i * nc;
+				for (int k = 0; k < nc; k++) {
+					if (a[k] != 0.0) {
+						outside[k] = 1;
+					}
+				}
+			}
+		}
+		W_fixed = Calloc(nc * nv, double);
+		for (int k = 0; k < nc; k++) {
+			if (outside[k]) {
+				continue;
+			}
+			double *w = W_fixed + n_fixed * nv;
+			double norm0 = 0.0, norm = 0.0;
+
+			for (int jj = 0; jj < nv; jj++) {
+				int j = vb_idx->idx[jj];
+				w[jj] = (sd[j] > 0.0 ? sd[j] : 1.0) * constr->a_matrix[k + j * nc];
+				norm0 = fma(w[jj], w[jj], norm0);
+			}
+			for (int l = 0; l < n_fixed; l++) {
+				double *q = W_fixed + l * nv;
+				double dot = 0.0;
+
+				for (int jj = 0; jj < nv; jj++) {
+					dot = fma(q[jj], w[jj], dot);
+				}
+				for (int jj = 0; jj < nv; jj++) {
+					w[jj] = fma(-dot, q[jj], w[jj]);
+				}
+			}
+			for (int jj = 0; jj < nv; jj++) {
+				norm = fma(w[jj], w[jj], norm);
+			}
+			if (norm > GSL_DBL_EPSILON * norm0) {
+				norm = sqrt(norm);
+				for (int jj = 0; jj < nv; jj++) {
+					w[jj] /= norm;
+				}
+				n_fixed++;
+			}
+		}
+		Free(outside);
+		Free(in_vb);
+	}
+
 	int try_first = 1;				       /* assume MM matrix is non-singular first, if it is, switch stratgy */
 	double *dxs = Calloc(niter, double);
 	Assert(dxs);
@@ -5771,6 +5842,30 @@ int GMRFLib_ai_vb_correct_mean_preopt(int thread_id,
 			}
 			RUN_CODE_BLOCK_PLAIN(nt_local3, 0, 0);
 #undef CODE_BLOCK
+			if (n_fixed > 0) {
+				// MM += c W W^T along the combinations that the constraints fix (above)
+				int nv = vb_idx->n;
+				double c = gsl_matrix_get(MM, 0, 0);
+
+				for (int i = 1; i < nv; i++) {
+					double mii = gsl_matrix_get(MM, i, i);
+					if (mii > c) {
+						c = mii;
+					}
+				}
+				for (int i = 0; i < nv; i++) {
+					for (int j = i; j < nv; j++) {
+						double s = 0.0;
+
+						for (int l = 0; l < n_fixed; l++) {
+							s = fma(W_fixed[i + l * nv], W_fixed[j + l * nv], s);
+						}
+						double v = fma(c, s, gsl_matrix_get(MM, i, j));
+						gsl_matrix_set(MM, i, j, v);
+						gsl_matrix_set(MM, j, i, v);
+					}
+				}
+			}
 			if (enable3) {
 				tref3 += GMRFLib_timer();
 				GMRFLib_adapt_nt_update(tag3, tnum, level, tref3);
@@ -5965,6 +6060,7 @@ int GMRFLib_ai_vb_correct_mean_preopt(int thread_id,
 	if (delta_prev) {
 		gsl_vector_free(delta_prev);
 	}
+	Free(W_fixed);
 
 	GMRFLib_idx_free(vb_idx);
 	Calloc_free();
