@@ -2494,7 +2494,6 @@ double inla_cdf_normal(double x);
 double inla_cdf_normal_fast(double x);
 double inla_logitcdf_normal(double x);
 double inla_logcdf_normal_fast(double x);
-double inla_logsurv_normal_fast(double x);
 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);
 
