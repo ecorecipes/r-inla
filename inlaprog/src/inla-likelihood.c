@@ -1634,7 +1634,8 @@ int loglikelihood_lognormal(int thread_id, int *UNUSED(lcache_idx), double *REST
 static int logsurvival_lognormal(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
 				 double *UNUSED(x_vec), double *y_cdf, void *arg)
 {
-	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126): from inla_cdf_normal_fast(), as the CDF
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126), from Rmath's normal distribution function: not
+	// from the approximation inla_cdf_normal_fast(), whose S is wrong by 8.5% at 2 sd and by 96% at 6 sd (fix/127)
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double w = (ds->data_observations.weight_gaussian ? ds->data_observations.weight_gaussian[idx] : 1.0);
 	double prec = map_precision_forward(ds->data_observations.log_prec_gaussian[thread_id][0], MAP_FORWARD, NULL) * w;
@@ -1644,7 +1645,7 @@ static int logsurvival_lognormal(int thread_id, int *UNUSED(lcache_idx), double 
 	for (int i = 0; i < m; i++) {
 		double lypred = PREDICTOR_INVERSE_LINK(x[i], off);
 
-		logS[i] = inla_logsurv_normal_fast((ly - lypred) * sqrt(prec));
+		logS[i] = MATHLIB_FUN(pnorm) ((ly - lypred) * sqrt(prec), 0.0, 1.0, 0, 1);
 	}
 	LINK_END;
 	return GMRFLib_SUCCESS;

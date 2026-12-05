@@ -112,25 +112,6 @@ double inla_logcdf_normal_fast(double x)
 	}
 }
 
-double inla_logsurv_normal_fast(double x)
-{
-	// log(1 - inla_cdf_normal_fast(x)), without its cancellations, for the survival likelihood (fix/126). For |x| <= 7,
-	// with c = sqrt(pi/8) and r = sqrt(1 - exp(-c x^2)): 1 - F = (1 - r)/2 = exp(-c x^2) / (2 (1 + r)) for x > 0, and
-	// 1 - F = 1 - exp(-c x^2) / (2 (1 + r)) for x <= 0.
-	if (ABS(x) <= 7.0) {
-		double cx2 = 0.6266570686577502 * SQR(x);
-		double r = sqrt(ONE_mexp(-cx2));
-
-		if (x > 0.0) {
-			return (-M_LN2 - cx2 - log1p(r));
-		} else {
-			return (log1p(-0.5 * exp(-cx2) / (1.0 + r)));
-		}
-	} else {
-		return (x > 0.0 ? inla_logcdf_normal(-x) : log1p(-inla_cdf_normal(x)));
-	}
-}
-
 FORCEINLINE double inla_ipow(double x, int k)
 {
 	// x^k
