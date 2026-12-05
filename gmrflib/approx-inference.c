@@ -637,6 +637,50 @@ int GMRFLib_ai_theta2z(double *z, int nhyper, double *theta_mode, double *theta,
 
 #pragma GCC diagnostic pop
 
+// the log density of the latent field and the data whose Newton steps GMRFLib_init_GMRF_approximation_store__intern()
+// takes, at x: F(x) = sum_i d_i log pi(y_i | eta_i(x)) - 1/2 x^T (Q_prior + diag(c)) x + b^T x. serial, in a fixed order
+// and with explicit fma's, so that it does not depend on the compiler's contractions (fix/125)
+static double GMRFLib_newton_log_density(int thread_id, double *x, double *eta, double *b, double *c, double *d,
+					 GMRFLib_logl_tp *loglFunc, void *loglFunc_arg, GMRFLib_graph_tp *graph,
+					 GMRFLib_Qfunc_tp *Qfunc, void *Qfunc_arg, GMRFLib_preopt_tp *preopt, GMRFLib_idx_tp *d_idx)
+{
+	double *lp = x;
+
+	if (preopt) {
+		GMRFLib_preopt_predictor(eta, x, preopt, GMRFLib_openmp->max_threads_outer);
+		lp = eta;
+	}
+
+	double L = 0.0;
+	int cache_idx = -1;
+
+	for (int k = 0; k < d_idx->n; k++) {
+		int idx = d_idx->idx[k];
+		double v = 0.0;
+
+		loglFunc(thread_id, &cache_idx, &v, &lp[idx], 1, idx, x, NULL, loglFunc_arg);
+		L = fma(d[idx], v, L);
+	}
+
+	GMRFLib_Qfunc_tp *Qp = (preopt ? GMRFLib_preopt_Qfunc_prior : Qfunc);
+	void *Qp_arg = (preopt ? (void *) preopt : Qfunc_arg);
+	double q = 0.0, l = 0.0;
+
+	for (int i = 0; i < graph->n; i++) {
+		double v = (Qp(thread_id, i, i, NULL, Qp_arg) + c[i]) * x[i];
+
+		for (int k = 0; k < graph->nnbs[i]; k++) {
+			int j = graph->nbs[i][k];
+
+			v = fma(Qp(thread_id, i, j, NULL, Qp_arg), x[j], v);
+		}
+		q = fma(x[i], v, q);
+		l = fma(b[i], x[i], l);
+	}
+
+	return fma(-0.5, q, L + l);
+}
+
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
@@ -751,6 +795,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 
 	double *linear_predictor = NULL;
 	int free_linear_predictor = 0;
+	double *trial = NULL, *eta_trial = NULL;	       /* for the halving of bounded steps (fix/125) */
 
 	for (iter = 0; iter < itmax; iter++) {
 
@@ -771,6 +816,13 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 
 		cc_is_negative = 0;
 
+		// with no bound on the curvature (cmin < 0), the precision can fail to be positive definite. then expand the
+		// likelihood again with the curvature bounded at 0, exactly as cmin = 0 does, and take that step ('floored'),
+		// halved below until it goes uphill (fix/125)
+		int floored = 0, nt_opt = 1;
+		double cmin_use = cmin;
+		double *bb_use = NULL, *cc_use = NULL;
+
 #define CODE_BLOCK_WORK_TP_FREE(x_) Free(x_)
 #define CODE_BLOCK							\
 		for (int i_ = 0; i_ < d_idx->n; i_++) {			\
@@ -778,7 +830,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			int cache_idx = *(CODE_BLOCK_WORK_TP_PTR());	\
 			cache_idx--;					\
 			int idx = d_idx->idx[i_];			\
-			double ccmin = cmin;				\
+			double ccmin = cmin_use;			\
 			double step_len = DMAX(FLT_EPSILON, optpar->step_len); \
 			double acoof = 0.0, bcoof = 0.0, ccoof = 0.0;	\
 			if (fl && fl[idx]) {				\
@@ -811,10 +863,10 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 				} else {				\
 					GMRFLib_2order_approx(thread_id, &cache_idx, &acoof, &bcoof, &ccoof, NULL, d[idx], \
 							      linear_predictor[idx], idx, mode, loglFunc, loglFunc_arg, \
-							      &(optpar->step_len), &(optpar->stencil), &cmin); \
+							      &(optpar->step_len), &(optpar->stencil), &cmin_use); \
 				}					\
 				if (!cc_is_negative) cc_is_negative = (cc_is_negative || ccoof < 0.0); \
-				if (ccoof == cmin && b_strategy == INLA_B_STRATEGY_SKIP) { \
+				if (ccoof == cmin_use && b_strategy == INLA_B_STRATEGY_SKIP) { \
 					bcoof = 0.0;			\
 				}					\
 			}						\
@@ -825,67 +877,81 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			*(CODE_BLOCK_WORK_TP_PTR()) = 1 + cache_idx;	\
 		}
 
-		static char *tag = NULL;
-		if (!tag) {
-#pragma omp critical (Name_f1960abe894993a101b52417d792ba11a8bb3595)
-			if (!tag) {
-				GMRFLib_sprintf(&tag, "%s:%1d:%1d", __FILE__, __LINE__, d_idx->n);
+		for (int pass = 0; pass < 2; pass++) {
+			if (pass == 1) {
+				cmin_use = 0.0;
+				GMRFLib_dfill(Npred, 0.0, aa);
+				GMRFLib_dfill(Npred, 0.0, bb);
+				GMRFLib_dfill(Npred, 0.0, cc);
 			}
+
+			static char *tag = NULL;
+			if (!tag) {
+#pragma omp critical (Name_f1960abe894993a101b52417d792ba11a8bb3595)
+				if (!tag) {
+					GMRFLib_sprintf(&tag, "%s:%1d:%1d", __FILE__, __LINE__, d_idx->n);
+				}
+			}
+			nt_opt = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
+			double tref = -GMRFLib_timer();
+
+			RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
+
+			tref += GMRFLib_timer();
+			GMRFLib_adapt_nt_update(tag, tnum, level, tref);
+
+			if (preopt) {
+				GMRFLib_preopt_update(thread_id, preopt, bb, cc, num_threads);
+				bb_use = preopt->total_b[thread_id];
+				GMRFLib_daddto(n, b, bb_use);
+				cc_use = c;			       /* that what is there from before */
+			} else {
+				Assert(Npred == n);
+
+				GMRFLib_daddto(n, b, bb);
+				GMRFLib_daddto(n, c, cc);
+				bb_use = bb;
+				cc_use = cc;
+			}
+
+			if (!cc_positive) {
+				cc_factor = DMIN(1.0, cc_factor * cc_factor_mult);
+			}
+
+			/*
+			 * I thought this was quicker without store, as there is just reuse and no copy... but not.  I free lproblem below and set it to NULL, so
+			 * it will always be lproblem = NULL 
+			 */
+			if (!lproblem) {
+				if (preopt) {
+					Assert((void *) preopt == (void *) Qfunc_arg);
+				}
+				// GMRFLib_printf_Qfunc2(stdout, graph, Qfunc, Qfunc_arg);
+
+				int ret;
+
+				ret =
+				    GMRFLib_init_problem_store(thread_id, &lproblem, x, bb_use, cc_use, mean, graph, Qfunc, Qfunc_arg,
+							       constr, store, &stiles_idx, NULL);
+
+				if (ret != GMRFLib_SUCCESS) {
+					// the failed call leaves a partial problem (fix/125)
+					GMRFLib_free_problem(lproblem);
+					lproblem = NULL;
+					if (pass == 0 && ret == GMRFLib_EPOSDEF && cmin < 0.0 && !GMRFLib_gaussian_data) {
+						continue;	       /* retry with the curvature bounded at 0 */
+					}
+					catch_error = 1;
+				}
+			} else {
+				GMRFLib_init_problem_store(thread_id, &lproblem, x, bb_use, cc_use, mean, graph, Qfunc, Qfunc_arg, constr,
+							   store, &stiles_idx, NULL);
+			}
+			floored = (pass == 1 && !catch_error);
+			break;
 		}
-		int nt_opt = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
-		double tref = -GMRFLib_timer();
-
-		RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
-
-		tref += GMRFLib_timer();
-		GMRFLib_adapt_nt_update(tag, tnum, level, tref);
-
 #undef CODE_BLOCK_WORK_TP_FREE
 #undef CODE_BLOCK
-
-		double *bb_use = NULL, *cc_use = NULL;
-
-		if (preopt) {
-			GMRFLib_preopt_update(thread_id, preopt, bb, cc, num_threads);
-			bb_use = preopt->total_b[thread_id];
-			GMRFLib_daddto(n, b, bb_use);
-			cc_use = c;			       /* that what is there from before */
-		} else {
-			Assert(Npred == n);
-
-			GMRFLib_daddto(n, b, bb);
-			GMRFLib_daddto(n, c, cc);
-			bb_use = bb;
-			cc_use = cc;
-		}
-
-		if (!cc_positive) {
-			cc_factor = DMIN(1.0, cc_factor * cc_factor_mult);
-		}
-
-		/*
-		 * I thought this was quicker without store, as there is just reuse and no copy... but not.  I free lproblem below and set it to NULL, so
-		 * it will always be lproblem = NULL 
-		 */
-		if (!lproblem) {
-			if (preopt) {
-				Assert((void *) preopt == (void *) Qfunc_arg);
-			}
-			// GMRFLib_printf_Qfunc2(stdout, graph, Qfunc, Qfunc_arg);
-
-			int ret;
-
-			ret =
-			    GMRFLib_init_problem_store(thread_id, &lproblem, x, bb_use, cc_use, mean, graph, Qfunc, Qfunc_arg,
-						       constr, store, &stiles_idx, NULL);
-
-			if (ret != GMRFLib_SUCCESS) {
-				catch_error = 1;
-			}
-		} else {
-			GMRFLib_init_problem_store(thread_id, &lproblem, x, bb_use, cc_use, mean, graph, Qfunc, Qfunc_arg, constr,
-						   store, &stiles_idx, NULL);
-		}
 
 		if (catch_error) {
 			lproblem = NULL;
@@ -901,6 +967,27 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			f = DMIN(1.0, (iter + 1.0) * optpar->nr_step_factor);
 		}
 
+		if (floored) {
+			// the bounded curvature is far too small where the likelihood is convex, and the step overshoots:
+			// halve it until the log density of (x, y) increases (fix/125)
+			if (!trial) {
+				trial = Calloc(n, double);
+				eta_trial = Calloc(Npred, double);
+			}
+			double F0 = GMRFLib_newton_log_density(thread_id, mode, eta_trial, b, c, d, loglFunc, loglFunc_arg, graph,
+							       Qfunc, Qfunc_arg, preopt, d_idx);
+			for (int h = 0; h < 60; h++) {
+				for (int i = 0; i < n; i++) {
+					trial[i] = fma(f, (lproblem)->mean_constr[i] - mode[i], mode[i]);	/* as the update below */
+				}
+				if (GMRFLib_newton_log_density(thread_id, trial, eta_trial, b, c, d, loglFunc, loglFunc_arg, graph,
+							       Qfunc, Qfunc_arg, preopt, d_idx) > F0) {
+					break;
+				}
+				f *= 0.5;
+			}
+		}
+
 		double err = 0.0;
 
 #pragma omp simd reduction(+: err)
@@ -911,7 +998,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
-			mode[i] += f * ((lproblem)->mean_constr[i] - mode[i]);
+			mode[i] = fma(f, (lproblem)->mean_constr[i] - mode[i], mode[i]);
 		}
 
 		if (iter > 0) {
@@ -923,13 +1010,18 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 				flag_cycle_behaviour = 0;
 			}
 
-			if (err > 4.0 * err_previous) {
+			if (!floored && err > 4.0 * err_previous) {
 				iter += itmax;		       /* so we can restart... */
 			}
 		}
 
-		if (optpar && optpar->fp)
+		if (optpar && optpar->fp) {
 			fprintf(optpar->fp, "[%1d] iteration %d error %.4g\n", thread_id, iter, err);
+			if (floored) {
+				fprintf(optpar->fp, "[%1d] iteration %d: Q not positive definite; curvature bounded at 0, step %.4g\n",
+					thread_id, iter, f);
+			}
+		}
 
 		if (GMRFLib_gaussian_data) {
 			/*
@@ -960,18 +1052,20 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			break;
 		}
 
-		if (GMRFLib_gaussian_data || err < optpar->abserr_step || flag_cycle_behaviour) {
+		if (GMRFLib_gaussian_data || (!floored && err < optpar->abserr_step) || flag_cycle_behaviour) {
 			break;
 		}
 
 		GMRFLib_free_problem(lproblem);
 		lproblem = NULL;
 
-		err_previous = err;
+		err_previous = (floored ? INFINITY : err);
 	}
 
 	if (free_linear_predictor)
 		Free(linear_predictor);
+	Free(trial);
+	Free(eta_trial);
 
 	if (iter < itmax) {
 		*problem = lproblem;
@@ -1076,6 +1170,38 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 				}
 				if (stop) {
 					Assert(stop && retval == GMRFLib_SUCCESS);
+					// the damped approximation is not the posterior's: continue without the damping from its mode
+					// (fix/125). where that fails, keep the damped approximation, as before, with a warning: redo the
+					// damped call from the same start, so that all it leaves (the mode, the expansion, the
+					// problem) is as before
+					if (new_optpar.fp) {
+						fprintf(new_optpar.fp, "\n%s: the trust region stopped at lambda = %g; continue without it\n",
+							__GMRFLib_FuncName, lambda);
+					}
+					double *x_start = Malloc(graph->n, double);
+
+					Memcpy(x_start, x, graph->n * sizeof(double));
+					Memcpy(x, (*problem)->mean_constr, graph->n * sizeof(double));
+					GMRFLib_free_problem(*problem);
+					*problem = NULL;
+					retval = GMRFLib_init_GMRF_approximation_store__intern(thread_id, problem, x, b, c, mean, d, fl,
+											      loglFunc, loglFunc_arg, graph, Qfunc,
+											      Qfunc_arg, constr, &new_optpar,
+											      blockupdate_par, store, aa, bb, cc, cmin,
+											      b_strategy, 2, preopt, d_idx);
+					if (retval != GMRFLib_SUCCESS) {
+						*problem = NULL;
+						Memcpy(x, x_start, graph->n * sizeof(double));
+						retval = GMRFLib_init_GMRF_approximation_store__intern(thread_id, problem, x, b, c_new, mean, d,
+												      fl, loglFunc, loglFunc_arg, graph,
+												      Qfunc, Qfunc_arg, constr,
+												      &new_optpar, blockupdate_par, store,
+												      aa, bb, cc, cmin, b_strategy, 2,
+												      preopt, d_idx);
+						GMRFLib_ASSERT(retval == GMRFLib_SUCCESS, GMRFLib_EOPTNR);
+						GMRFLib_WARNING("the Newton iterations converged only for a damped precision");
+					}
+					Free(x_start);
 				}
 				Free(c_new);
 			}

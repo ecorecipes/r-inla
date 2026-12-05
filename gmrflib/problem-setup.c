@@ -554,10 +554,14 @@ int GMRFLib_init_problem_store(int thread_id,
 	}
 	sub_Qfunc_arg->user_Qfunc = Qfunc;
 	sub_Qfunc_arg->user_Qfunc_args = Qfunc_args;
-	GMRFLib_EWRAP1(GMRFLib_tabulate_Qfunc(thread_id, &((*problem)->tab), (*problem)->sub_graph, sub_Qfunc, (void *) sub_Qfunc_arg, NULL));
+	int ret_tab = GMRFLib_tabulate_Qfunc(thread_id, &((*problem)->tab), (*problem)->sub_graph, sub_Qfunc,
+					     (void *) sub_Qfunc_arg, NULL);
 
 	Free(sub_Qfunc_arg->diagonal_adds);
 	Free(sub_Qfunc_arg);
+	if (ret_tab != GMRFLib_SUCCESS) {
+		return ret_tab;				       /* as a failed factorisation (below): not positive definite */
+	}
 
 	/*
 	 * now compute the new 'effective' b, and then the mean 
