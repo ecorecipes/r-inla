@@ -1631,12 +1631,31 @@ int loglikelihood_lognormal(int thread_id, int *UNUSED(lcache_idx), double *REST
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_lognormal(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+				 double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126): from inla_cdf_normal_fast(), as the CDF
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double w = (ds->data_observations.weight_gaussian ? ds->data_observations.weight_gaussian[idx] : 1.0);
+	double prec = map_precision_forward(ds->data_observations.log_prec_gaussian[thread_id][0], MAP_FORWARD, NULL) * w;
+	double ly = log(*y_cdf);
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double lypred = PREDICTOR_INVERSE_LINK(x[i], off);
+
+		logS[i] = inla_logsurv_normal_fast((ly - lypred) * sqrt(prec));
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_lognormalsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 				double *y_cdf, void *arg)
 {
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
-								 loglikelihood_lognormal));
+								 loglikelihood_lognormal, logsurvival_lognormal));
 }
 
 int loglikelihood_bcgaussian(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,
@@ -7043,18 +7062,62 @@ int loglikelihood_mgamma(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_gamma(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+			     double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+	double s = (ds->data_observations.gamma_scale ? ds->data_observations.gamma_scale[idx] : 1.0);
+	double phi_param = map_exp_forward(ds->data_observations.gamma_log_prec[thread_id][0], MAP_FORWARD, NULL);
+	double phi = phi_param * s;
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double mu = PREDICTOR_INVERSE_LINK(x[i], off);
+
+		logS[i] = MATHLIB_FUN(pgamma) (yy, phi, mu / phi, 0, 1);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
+static int logsurvival_mgamma(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+			      double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+	double s = (ds->data_observations.gamma_scale ? ds->data_observations.gamma_scale[idx] : 1.0);
+	double phi_param = map_exp_forward(ds->data_observations.gamma_log_prec[thread_id][0], MAP_FORWARD, NULL);
+	double phi = phi_param * s;
+	double delta = 0.5 * (sqrt(phi * (phi + 4.0)) + phi);
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double mode = PREDICTOR_INVERSE_LINK(x[i], off);
+		double dmode = delta / mode;
+
+		logS[i] = MATHLIB_FUN(pgamma) (yy, 1.0 + delta, 1.0 / dmode, 0, 1);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_gammasurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			    double *y_cdf, void *arg)
 {
 	return (m ==
-		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg, loglikelihood_gamma));
+		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg, loglikelihood_gamma,
+								 logsurvival_gamma));
 }
 
 int loglikelihood_mgammasurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			     double *y_cdf, void *arg)
 {
 	return (m ==
-		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg, loglikelihood_mgamma));
+		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg, loglikelihood_mgamma,
+								 logsurvival_mgamma));
 }
 
 int loglikelihood_gammasv(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,
@@ -7139,12 +7202,29 @@ int loglikelihood_gammajw(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_gammajw(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+			       double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double mu = PREDICTOR_INVERSE_LINK(x[i], off);
+
+		logS[i] = MATHLIB_FUN(pgamma) (yy, mu, 1.0, 0, 1);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_gammajwsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			      double *y_cdf, void *arg)
 {
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
-								 loglikelihood_gammajw));
+								 loglikelihood_gammajw, logsurvival_gammajw));
 }
 
 int loglikelihood_gammacount(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,
@@ -8250,25 +8330,48 @@ int loglikelihood_exp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_exp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+			   double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
+
+		logS[i] = -lambda * yy;
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_expsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			  double *y_cdf, void *arg)
 {
 	return (m ==
-		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg, loglikelihood_exp));
+		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
+								 loglikelihood_exp, logsurvival_exp));
 }
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
-			       double *y_cdf, void *arg, GMRFLib_logl_tp *loglfun)
+			       double *y_cdf, void *arg, GMRFLib_logl_tp *loglfun, GMRFLib_logl_tp *logsfun)
 {
-#define FDIFF(Fdiff_) TRUNCATE(Fdiff_, eps, 1.0)
-#define SAFEGUARD1(value_) value_ = TRUNCATE(value_, eps, 1.0 - eps)
-#define SAFEGUARD(value_)						\
-	for(int i_ = 0; i_ < (m); i_++) {				\
-		SAFEGUARD1(value_[i_]);					\
+	// The censored and truncated terms are computed from the family's log survival function, log S(t) (logsfun), which
+	// keeps its digits where S(t) is small, where 1 - F(t) keeps only a few. log S is bounded below at -DBL_MAX, so that an
+	// infinite rate (exp(eta) overflowing) keeps these terms finite, as the clamped CDFs did. LOG1MEXP(d_) is
+	// log(1 - exp(d_)), d_ <= 0: the log probability of T <= b given T > a, for d_ = log S(b) - log S(a), bounded below at
+	// eps as the differences of the CDFs were (fix/126)
+#define LOGS(t_, logS_)							\
+	logsfun(thread_id, lcache_idx, logS_, x, m, idx, x_vec, &(t_), arg); \
+	for (int i_ = 0; i_ < m; i_++) {				\
+		logS_[i_] = DMAX(logS_[i_], -DBL_MAX);			\
 	}
+#define LOG1MEXP(d_) ((d_) > -M_LN2 ? log(DMAX(-expm1(d_), eps)) : log1p(-exp(d_)))
 
 	if (m == 0) {
 		return GMRFLib_SUCCESS;
@@ -8288,7 +8391,7 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 			sum += cov[i] * ds->data_observations.cure_beta[i][thread_id][0];
 		}
 		pcure = map_probability_forward(sum, MAP_FORWARD, NULL);
-		SAFEGUARD1(pcure);
+		pcure = TRUNCATE(pcure, eps, 1.0 - eps);
 		l_1mpcure = LOG_p(1.0 - pcure);
 	}
 
@@ -8300,31 +8403,26 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 	int have_truncation = (truncation > 0.0);
 
 	if (m > 0) {
-		Calloc_init(5 * m, 5);
+		Calloc_init(4 * m, 4);
 		double *lf = Calloc_get(m);
-		double *F_lower = Calloc_get(m);
-		double *F_upper = Calloc_get(m);
-		double *F_trunc = Calloc_get(m);
-		double *FF_trunc = Calloc_get(m);
+		double *logS_lower = Calloc_get(m);	       // log S(lower), and 0 for lower = 0
+		double *logS_upper = Calloc_get(m);	       // log S(upper), and -Inf for upper = Inf
+		double *logS_trunc = Calloc_get(m);	       // log S(truncation), and 0 without truncation
 
-		GMRFLib_dfill(m, 1.0, F_upper);
+		GMRFLib_dfill(m, -INFINITY, logS_upper);
 		if (have_truncation) {
-			loglfun(thread_id, lcache_idx, F_trunc, x, -m, idx, x_vec, &truncation, arg);
-			SAFEGUARD(F_trunc);
-#pragma omp simd
-			for (int i = 0; i < m; i++) {
-				FF_trunc[i] = 1.0 / (1.0 - F_trunc[i]);
-			}
+			LOGS(truncation, logS_trunc);
 		}
 
 		switch (ievent) {
 		case SURV_EVENT_FAILURE:
 		{
+			// log f(t) - log S(t0)
 			loglfun(thread_id, lcache_idx, lf, x, m, idx, x_vec, NULL, arg);
 			if (have_truncation) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					lf[i] += LOG_p(FF_trunc[i]);
+					lf[i] -= logS_trunc[i];
 				}
 			}
 
@@ -8341,33 +8439,23 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 
 		case SURV_EVENT_RIGHT:
 		{
+			// log S(t) - log S(t0)
 			if (ISNONZERO(lower)) {
 				Assert(lower >= truncation);
-				loglfun(thread_id, lcache_idx, F_lower, x, -m, idx, x_vec, &lower, arg);
-				SAFEGUARD(F_lower);
-			}
-
-			if (have_truncation) {
-#pragma omp simd
-				for (int i = 0; i < m; i++) {
-					F_lower[i] = (F_lower[i] - F_trunc[i]) * FF_trunc[i];
-				}
+				LOGS(lower, logS_lower);
 			}
 
 			if (pcure) {
+				double A = LOG_p(pcure);
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					// logll[i] = log(pcure + (1.0 - pcure) * (1.0 - F_lower[i]));
-					double A = LOG_p(pcure);
-					double B = LOG_p((1.0 - pcure) * (1.0 - F_lower[i]));
-
-					logll[i] = GMRFLib_logsum(A, B);
+					// logll[i] = log(pcure + (1.0 - pcure) * S(t) / S(t0));
+					logll[i] = GMRFLib_logsum(A, l_1mpcure + (logS_lower[i] - logS_trunc[i]));
 				}
 			} else {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					// logll[i] = log(1.0 - F_lower[i]);
-					logll[i] = LOG_1mp(F_lower[i]);
+					logll[i] = logS_lower[i] - logS_trunc[i];
 				}
 			}
 		}
@@ -8375,28 +8463,21 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 
 		case SURV_EVENT_LEFT:
 		{
+			// log(1 - S(t) / S(t0))
 			if (!ISINF(upper)) {
 				Assert(upper >= truncation);
-				loglfun(thread_id, lcache_idx, F_upper, x, -m, idx, x_vec, &upper, arg);
-				SAFEGUARD(F_upper);
-			}
-
-			if (have_truncation) {
-#pragma omp simd
-				for (int i = 0; i < m; i++) {
-					F_upper[i] = (F_upper[i] - F_trunc[i]) * FF_trunc[i];
-				}
+				LOGS(upper, logS_upper);
 			}
 
 			if (pcure) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					logll[i] = LOG_p((1.0 - pcure) * F_upper[i]);
+					logll[i] = l_1mpcure + LOG1MEXP(logS_upper[i] - logS_trunc[i]);
 				}
 			} else {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					logll[i] = LOG_p(F_upper[i]);
+					logll[i] = LOG1MEXP(logS_upper[i] - logS_trunc[i]);
 				}
 			}
 		}
@@ -8404,38 +8485,27 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 
 		case SURV_EVENT_INTERVAL:
 		{
+			// log S(lower) - log S(t0) + log(1 - S(upper) / S(lower))
 			if (ISNONZERO(lower)) {
 				Assert(lower >= truncation);
-				loglfun(thread_id, lcache_idx, F_lower, x, -m, idx, x_vec, &lower, arg);
-				SAFEGUARD(F_lower);
+				LOGS(lower, logS_lower);
 			}
 			if (!ISINF(upper)) {
 				Assert(upper >= truncation);
-				loglfun(thread_id, lcache_idx, F_upper, x, -m, idx, x_vec, &upper, arg);
-				SAFEGUARD(F_upper);
-			}
-
-			if (have_truncation) {
-#pragma omp simd
-				for (int i = 0; i < m; i++) {
-					F_upper[i] = (F_upper[i] - F_trunc[i]) * FF_trunc[i];
-					F_lower[i] = (F_lower[i] - F_trunc[i]) * FF_trunc[i];
-				}
+				LOGS(upper, logS_upper);
 			}
 
 			if (pcure) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
+					double lprob = (logS_lower[i] - logS_trunc[i]) + LOG1MEXP(logS_upper[i] - logS_lower[i]);
 
-					logll[i] = LOG_p((1.0 - pcure) * Fdiff);
+					logll[i] = l_1mpcure + lprob;
 				}
 			} else {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
-
-					logll[i] = LOG_p(Fdiff);
+					logll[i] = (logS_lower[i] - logS_trunc[i]) + LOG1MEXP(logS_upper[i] - logS_lower[i]);
 				}
 			}
 		}
@@ -8443,44 +8513,31 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 
 		case SURV_EVENT_ININTERVAL:
 		{
+			// log f(t) - log(S(lower) - S(upper)): the truncation cancels (and inla.surv() moves it into 'lower')
 			Assert(lower >= truncation);
 			if (ISNONZERO(lower)) {
 				Assert(lower >= truncation);
-				loglfun(thread_id, lcache_idx, F_lower, x, -m, idx, x_vec, &lower, arg);
-				SAFEGUARD(F_lower);
+				LOGS(lower, logS_lower);
 			}
 			if (!ISINF(upper)) {
 				Assert(upper >= truncation);
-				loglfun(thread_id, lcache_idx, F_upper, x, -m, idx, x_vec, &upper, arg);
-				SAFEGUARD(F_upper);
+				LOGS(upper, logS_upper);
 			}
 			loglfun(thread_id, lcache_idx, lf, x, m, idx, x_vec, NULL, arg);
-
-			if (have_truncation) {
-#pragma omp simd
-				for (int i = 0; i < m; i++) {
-					F_upper[i] = (F_upper[i] - F_trunc[i]) * FF_trunc[i];
-					F_lower[i] = (F_lower[i] - F_trunc[i]) * FF_trunc[i];
-				}
-#pragma omp simd
-				for (int i = 0; i < m; i++) {
-					lf[i] += LOG_p(FF_trunc[i]);
-				}
-			}
 
 			if (pcure) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
+					double lprob = logS_lower[i] + LOG1MEXP(logS_upper[i] - logS_lower[i]);
 
-					logll[i] = l_1mpcure + lf[i] - LOG_p(Fdiff);
+					logll[i] = l_1mpcure + lf[i] - lprob;
 				}
 			} else {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
-					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
+					double lprob = logS_lower[i] + LOG1MEXP(logS_upper[i] - logS_lower[i]);
 
-					logll[i] = lf[i] - LOG_p(Fdiff);
+					logll[i] = lf[i] - lprob;
 				}
 			}
 		}
@@ -8495,9 +8552,8 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 		GMRFLib_ASSERT(0 == 1, GMRFLib_ESNH);
 	}
 
-#undef FDIFF
-#undef SAFEGUARD
-#undef SAFEGUARD1
+#undef LOGS
+#undef LOG1MEXP
 	return GMRFLib_SUCCESS;
 }
 
@@ -8577,12 +8633,49 @@ int loglikelihood_weibull(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_weibull(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+			       double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+	double alpha = map_alpha_weibull(ds->data_observations.alpha_intern[thread_id][0], MAP_FORWARD, NULL);
+
+	LINK_INIT;
+	switch (ds->variant) {
+	case 0:
+	{
+		double ypow = pow(yy, alpha);
+
+		for (int i = 0; i < m; i++) {
+			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
+
+			logS[i] = -lambda * ypow;
+		}
+	}
+		break;
+	case 1:
+	{
+		for (int i = 0; i < m; i++) {
+			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
+
+			logS[i] = -pow(lambda * yy, alpha);
+		}
+	}
+		break;
+	default:
+		Assert(0 == 1);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_weibullsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			      double *y_cdf, void *arg)
 {
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
-								 loglikelihood_weibull));
+								 loglikelihood_weibull, logsurvival_weibull));
 }
 
 int loglikelihood_gompertz(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,
@@ -8672,12 +8765,48 @@ int loglikelihood_dgompertz(int thread_id, int *UNUSED(lcache_idx), double *REST
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_gompertz(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+				double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+	double alpha = map_alpha_gompertz(ds->data_observations.alpha_intern[thread_id][0], MAP_FORWARD, NULL);
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double mu = PREDICTOR_INVERSE_LINK(x[i], off);
+
+		logS[i] = -mu * (exp(alpha * yy) - 1.0) / alpha;
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
+static int logsurvival_dgompertz(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+				 double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+	double alpha = ds->data_observations.alpha_intern[thread_id][0];
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double mu = PREDICTOR_INVERSE_LINK(x[i], off);
+
+		logS[i] = -mu * dgompertz_helper(yy, alpha);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_gompertzsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			       double *y_cdf, void *arg)
 {
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
-								 loglikelihood_gompertz));
+								 loglikelihood_gompertz, logsurvival_gompertz));
 }
 
 int loglikelihood_dgompertzsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
@@ -8685,7 +8814,7 @@ int loglikelihood_dgompertzsurv(int thread_id, int *lcache_idx, double *RESTRICT
 {
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
-								 loglikelihood_dgompertz));
+								 loglikelihood_dgompertz, logsurvival_dgompertz));
 }
 
 int loglikelihood_loglogistic(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,
@@ -8763,12 +8892,47 @@ int loglikelihood_loglogistic(int thread_id, int *UNUSED(lcache_idx), double *RE
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_loglogistic(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+				   double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126): S = 1/(1 + 1/w) for the CDF 1/(1 + w)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+	double alpha = map_exp_forward(ds->data_observations.alpha_intern[thread_id][0], MAP_FORWARD, NULL);
+
+	LINK_INIT;
+	switch (ds->variant) {
+	case 0:
+	{
+		for (int i = 0; i < m; i++) {
+			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
+
+			logS[i] = -log1p(1.0 / (lambda * pow(yy, -alpha)));
+		}
+	}
+		break;
+	case 1:
+	{
+		for (int i = 0; i < m; i++) {
+			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
+
+			logS[i] = -log1p(1.0 / pow(lambda * yy, -alpha));
+		}
+	}
+		break;
+	default:
+		Assert(0 == 1);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_loglogisticsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 				  double *y_cdf, void *arg)
 {
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
-								 loglikelihood_loglogistic));
+								 loglikelihood_loglogistic, logsurvival_loglogistic));
 }
 
 int loglikelihood_qloglogistic(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,
@@ -8845,12 +9009,76 @@ int loglikelihood_qloglogistic(int thread_id, int *UNUSED(lcache_idx), double *R
 	return GMRFLib_SUCCESS;
 }
 
+static int logsurvival_qloglogistic(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+				    double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126): S = 1/(1 + 1/w) for the CDF 1/(1 + w)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double yy = *y_cdf;
+	double alpha = map_exp_forward(ds->data_observations.alpha_intern[thread_id][0], MAP_FORWARD, NULL);
+	double q = ds->data_observations.quantile;
+	double qq = 1.0 / q - 1.0;
+
+	LINK_INIT;
+	switch (ds->variant) {
+	case 0:
+	{
+		for (int i = 0; i < m; i++) {
+			double yq = PREDICTOR_INVERSE_LINK(x[i], off);
+			double lambda = qq * pow(yq, alpha);
+
+			logS[i] = -log1p(1.0 / (lambda * pow(yy, -alpha)));
+		}
+	}
+		break;
+	case 1:
+	{
+		double qqinv = 1.0 / qq;
+
+		for (int i = 0; i < m; i++) {
+			double yq = PREDICTOR_INVERSE_LINK(x[i], off);
+			double lambda = 1.0 / yq * pow(qqinv, 1.0 / alpha);
+
+			logS[i] = -log1p(1.0 / pow(lambda * yy, -alpha));
+		}
+	}
+		break;
+	default:
+		Assert(0 == 1);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
+}
+
 int loglikelihood_qloglogisticsurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 				   double *y_cdf, void *arg)
 {
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
-								 loglikelihood_qloglogistic));
+								 loglikelihood_qloglogistic, logsurvival_qloglogistic));
+}
+
+static int logsurvival_fmri(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logS, double *RESTRICT x, int m, int idx,
+			    double *UNUSED(x_vec), double *y_cdf, void *arg)
+{
+	// log S(t) at t = *y_cdf, for loglikelihood_generic_surv() (fix/126)
+	Data_section_tp *ds = (Data_section_tp *) arg;
+	double prec = map_exp_forward(ds->data_observations.fmri_lprec[thread_id][0], MAP_FORWARD, NULL);
+	double dof = map_identity_forward(ds->data_observations.fmri_ldof[thread_id][0], MAP_FORWARD, NULL);
+	double scale = (ds->data_observations.fmri_scale ? ds->data_observations.fmri_scale[idx] : 1.0);
+
+	prec *= scale;
+	double yy2 = prec * SQR(*y_cdf);
+
+	LINK_INIT;
+	for (int i = 0; i < m; i++) {
+		double eta = PREDICTOR_INVERSE_LINK(x[i], off);
+		double ncp = prec * SQR(eta);
+
+		logS[i] = MATHLIB_FUN(pnchisq) (yy2, dof, ncp, 0, 1);
+	}
+	LINK_END;
+	return GMRFLib_SUCCESS;
 }
 
 int loglikelihood_fmrisurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
@@ -8858,7 +9086,8 @@ int loglikelihood_fmrisurv(int thread_id, int *lcache_idx, double *RESTRICT logl
 {
 
 	return (m ==
-		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg, loglikelihood_fmri));
+		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg,
+								 loglikelihood_fmri, logsurvival_fmri));
 }
 
 int loglikelihood_fmri(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT logll, double *RESTRICT x, int m, int idx,

@@ -2344,7 +2344,7 @@ int loglikelihood_gaussian(int thread_id, int *lcache_idx, double *logll, double
 int loglikelihood_gaussianjw(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *UNUSED(x_vec), double *y_cdf,
 			     void *arg);
 int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg,
-			       GMRFLib_logl_tp * loglfun);
+			       GMRFLib_logl_tp * loglfun, GMRFLib_logl_tp * logsfun);
 int loglikelihood_gev(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_ggaussian(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_ggaussianS(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
@@ -2490,6 +2490,7 @@ double inla_cdf_normal(double x);
 double inla_cdf_normal_fast(double x);
 double inla_logitcdf_normal(double x);
 double inla_logcdf_normal_fast(double x);
+double inla_logsurv_normal_fast(double x);
 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);
 
