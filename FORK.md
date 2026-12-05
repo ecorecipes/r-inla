@@ -79,6 +79,24 @@ nothing here is meant to replace upstream R-INLA.
   each also reach other nodes are not found. Elsewhere (a sum to zero over
   a small term) only the last bits change: posterior means move by 1e-12
   sd typically and by at most 7e-4 sd in the Julia implementation's tests.
+  `fix/125` (no bound on the likelihood's curvature: `cmin = -Inf`, which
+  R-INLA on Linux, and `fixes` everywhere since `fix/054`, reads so):
+  where the precision of a Newton iteration is not positive definite, the
+  tabulation returns an error instead of asserting (`Q->a[0] >= 0`), and
+  the iteration takes the step of the curvature bounded at 0, halved until
+  the log density of the latent field rises; and where the trust region
+  ends above its smallest `lambda`, the iterations continue without the
+  damping from its mode, as the Julia implementation does. Where they fail
+  there too, the damped approximation is kept, as before, with a warning
+  (the official program's result, bit for bit). Fits with a bound on the
+  curvature change only where the trust region ended early and the
+  undamped iterations then converge: in the Julia implementation's goldens
+  the trust region ends early 18 times, 17 of them keep the damped
+  approximation (a Student-t regression with `cmin = Inf` among them, as
+  with `cmin = 0` in the report's reproducer), the undamped iterations
+  converge once (one point of a Gaussian fit with a minus-log-gamma
+  mixture, whose integration grid gains a point), and that golden alone
+  changes.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
