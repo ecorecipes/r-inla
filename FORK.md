@@ -15,8 +15,9 @@ nothing here is meant to replace upstream R-INLA.
   (upstream `devel` when the reports were written, and the commit closest
   to the 26.11.21 release), ready to become an upstream pull request. `NNN`
   is the number of the report. The commit message says what was wrong and
-  what the fix does. `fix/124` is the exception: a single commit on
-  `fix/122`, whose units it needs (the two belong in one pull request).
+  what the fix does. `fix/124` and `fix/127` are the exceptions: single
+  commits on `fix/122` and `fix/126`, whose code they need (each pair
+  belongs in one pull request).
 * **`fixes`**: b696fc7 plus
   * the fixes that the Julia implementation applies (cherry-picked from the
     topic branches, one commit each), and the documentation and licensing
@@ -97,6 +98,34 @@ nothing here is meant to replace upstream R-INLA.
   converge once (one point of a Gaussian fit with a minus-log-gamma
   mixture, whose integration grid gains a point), and that golden alone
   changes.
+  `fix/126` computes the censored and truncated terms of the survival
+  likelihoods from each family's log survival function instead of from
+  differences of its CDF clamped to `[eps, 1 - eps]` (a closed form for the
+  exponential, Weibull, Gompertz and log-logistic families, Rmath's log
+  upper tail for the gamma families and fmri, the approximation's own
+  `log S` for lognormalsurv), keeping the floor of an observed interval's
+  probability at `eps` and bounding `log S` below at `-DBL_MAX`, as the
+  Julia implementation does. Where `S` is small (late entries in
+  counting-process data, long survivors, late intervals) the terms keep
+  their digits and their dependence on the linear predictor: on recurrent
+  events in calendar time with a frailty, with `S(t0)` down to 1e-35 (the
+  Julia implementation's golden `compat_survival_late_entry`), the clamped
+  arithmetic gives a frailty precision of 49 where it is 1.04, and other
+  fits in days and in years. Elsewhere only the last bits change: of the
+  18 goldens with survival likelihoods, 16 move by at most 1e-5 sd. Two
+  fits are path-sensitive, not tail effects: their θ optimiser's paths
+  diverge from first-evaluation differences of about 1e-8, `joint_sre_weibull`
+  (an INLAjoint shared-random-effects model with a Weibull baseline) at
+  evaluation 10 of 138, ending at a mode 0.0094 higher in log posterior,
+  with means moving by up to 0.05 sd, and `family_weibullsurv_cure` at
+  evaluation 28 of 68, by up to 2e-4 sd. `fix/127` takes lognormalsurv's
+  `log S` from Rmath's exact normal distribution function instead of the
+  approximation `inla_cdf_normal_fast()`, whose tails are wrong (`S` 8.5%
+  too small at 2 sd and 96% at 6 sd), as the Julia implementation does; it
+  moves `family_lognormalsurv`'s means by 2.3e-3 sd. With `fix/126` alone the
+  approximation's tails enter lognormalsurv's late entries in full (a
+  precision of 10.3 where it is 2.5, in the golden
+  `compat_survival_tails_lognormal`), so the two belong together.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
