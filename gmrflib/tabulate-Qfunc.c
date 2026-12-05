@@ -104,10 +104,13 @@ int GMRFLib_tabulate_Qfunc_core(int thread_id,
 
 	if (GMRFLib_smtp == GMRFLib_SMTP_TAUCS || GMRFLib_smtp == GMRFLib_SMTP_STILES) {
 		GMRFLib_Q2csr(thread_id, &(arg->Q), graph, Qfunc, Qfunc_arg);
-		if (arg->Q->a[0] < 0.0 || ISNAN(arg->Q->a[0]) || ISINF(arg->Q->a[0])) {
-			P(arg->Q->a[0]);
+		if (!(arg->Q->a[0] >= 0.0)) {
+			// Q is not positive definite (its first diagonal element is negative or NaN): tell the caller,
+			// whose Newton iterations can retry the step (fix/125)
+			GMRFLib_free_tabulate_Qfunc(*tabulate_Qfunc);	/* arg->graph is still NULL here; it frees arg->Q and arg */
+			*tabulate_Qfunc = NULL;
+			return GMRFLib_EPOSDEF;
 		}
-		Assert(arg->Q->a[0] >= 0.0);
 		GMRFLib_graph_duplicate(&(arg->graph), graph);
 	} else {
 		arg->values = Calloc(graph->n, map_id *);
