@@ -133,6 +133,10 @@ nothing here is meant to replace upstream R-INLA.
   joint prior) and such a model, `inla.cut()`'s within-group fits among
   them: the 30 conflict p-values of the BUGS example Rats (`iid2d` and a
   copy) move by up to 0.0043.
+  `fix/128` (`iniparser_getline()` wrote a byte past its buffer for every
+  line of `Model.ini` of `BUFSIZ` − 1 characters or more) changes no
+  result: it stops the heap corruption that crashed `inla.run.many()`, and
+  so INLAjoint's `predict()`, in about one run of three on macOS.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
