@@ -132,10 +132,15 @@ nothing here is meant to replace upstream R-INLA.
   implementation evaluates the skew-normal exactly where R-INLA uses its
   spline tables and `sn::qsn()`'s solvers.
 
-  `fixes` also has two follow-ups of topic branches that were amended
-  since (the rank deficiency of a grouped `rw2diid` for `fix/036`, and
+  `fixes` also has three follow-ups of topic branches that were amended
+  since (the rank deficiency of a grouped `rw2diid` for `fix/036`,
   `fix/095`'s manual CPO in compact mode, which replaced its first
-  version's switch to classic mode), and, among the hrue/r-inla#130 items,
+  version's switch to classic mode, and `fix/003`'s lower bound of the
+  tweedie series, which its first version still searched downwards from
+  max(10, j*), above the largest term, so that for small y, p below about
+  1.55 and a large phi it stopped at j = 5 and left out the terms j = 1..4:
+  a log-density of -33.78 at y = 0.00023, mu = 0.55, p = 1.544, phi = 1.88,
+  where it is 0.48), and, among the hrue/r-inla#130 items,
   the mode of a transformed marginal (item 15: `COMPUTE_MODE` took the
   vertex of a parabola through three quadrature points, 0.565 for the mode
   of exp(N(0, 1)) against exp(−1); the fix maximises the transformed
