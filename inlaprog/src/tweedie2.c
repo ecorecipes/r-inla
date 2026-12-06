@@ -156,7 +156,7 @@ void dtweedie2(int n, double y, double *mu, double phi, double p, double *ldens)
 
 	dtweedie2_adjust_cache(id, upper + 1);
 
-	jj = jmax;
+	jj = jstar;					       /* the terms rise from jmax to the largest when jmax is clamped */
 	inc = TWEEDIE_INC;
 	while (1) {
 		jj -= inc;
