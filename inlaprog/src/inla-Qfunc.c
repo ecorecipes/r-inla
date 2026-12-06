@@ -437,11 +437,10 @@ double Qfunc_rgeneric(int thread_id, int i, int j, double *values, void *arg)
 
 #pragma GCC diagnostic pop
 
-double Qfunc_cgeneric(int thread_id, int i, int j, double *values, void *arg)
+// Set the names and the number of all other theta's in the cgeneric model's data, once. Both Qfunc_cgeneric and
+// mfunc_cgeneric need them, and the mean (mfunc, through the bfunc) can be evaluated before the precision.
+static void cgeneric_theta_all_init(inla_cgeneric_tp *a)
 {
-	inla_cgeneric_tp *a = (inla_cgeneric_tp *) arg;
-	int rebuild, id = 0;
-
 	if (!a->data->theta_all_names) {
 #pragma omp critical (Name_dea5afeeebb08b2de36cc867c260d12e7b76bfe7)
 		if (!a->data->theta_all_names) {
@@ -453,6 +452,14 @@ double Qfunc_cgeneric(int thread_id, int i, int j, double *values, void *arg)
 			a->data->theta_all_names = tags;
 		}
 	}
+}
+
+double Qfunc_cgeneric(int thread_id, int i, int j, double *values, void *arg)
+{
+	inla_cgeneric_tp *a = (inla_cgeneric_tp *) arg;
+	int rebuild, id = 0;
+
+	cgeneric_theta_all_init(a);
 
 	GMRFLib_CACHE_SET_IDX(id);
 	rebuild = (a->param[id] == NULL || a->Q[id] == NULL);
@@ -655,8 +662,7 @@ double mfunc_cgeneric(int thread_id, int i, void *arg)
 	if (a->mu_zero) {
 		return 0.0;
 	}
-	// this is true even if theta_all_n=0
-	Assert(a->data->theta_all_names);
+	cgeneric_theta_all_init(a);
 
 	GMRFLib_CACHE_SET_IDX(id);
 	rebuild = (a->mu_param[id] == NULL || a->mu[id] == NULL);
