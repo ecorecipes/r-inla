@@ -126,6 +126,13 @@ nothing here is meant to replace upstream R-INLA.
   approximation's tails enter lognormalsurv's late entries in full (a
   precision of 10.3 where it is 2.5, in the golden
   `compat_survival_tails_lognormal`), so the two belong together.
+  `fix/129` adds the Wishart prior's Jacobian (`iid2d` to `iid5d`,
+  `intslope`) only with the prior, so that with `control.update` the
+  update's density is the whole prior of the hyperparameters, as the Julia
+  implementation has it. It changes only fits with `control.update` (or a
+  joint prior) and such a model, `inla.cut()`'s within-group fits among
+  them: the 30 conflict p-values of the BUGS example Rats (`iid2d` and a
+  copy) move by up to 0.0043.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
