@@ -373,6 +373,10 @@ int GMRFLib_print_ai_param(FILE *fp, GMRFLib_ai_param_tp *ai_par)
 	return GMRFLib_SUCCESS;
 }
 
+static double GMRFLib_newton_log_density(int thread_id, double *x, double *eta, double *b, double *c, double *d,
+					 GMRFLib_logl_tp *loglFunc, void *loglFunc_arg, GMRFLib_graph_tp *graph,
+					 GMRFLib_Qfunc_tp *Qfunc, void *Qfunc_arg, GMRFLib_preopt_tp *preopt, GMRFLib_idx_tp *d_idx);
+
 int GMRFLib_ai_marginal_hyperparam(int thread_id,
 				   double *logdens,
 				   double *x, double *b, double *c, double *mean, double *d, int *fl,
@@ -500,7 +504,38 @@ int GMRFLib_ai_marginal_hyperparam(int thread_id,
 
 	Memcpy(ai_store->mode, problem->mean_constr, n * sizeof(double));
 
-	if (mean == NULL) {
+	if (mean == NULL && GMRFLib_gaussian_data) {
+		/*
+		 * Gaussian data (fix/131). The expression below is exact for a Gaussian likelihood, so its value at x = 0 is
+		 * right in exact arithmetic, but its two terms are each about prec * sum(y^2)/2 and cancel, and the constants
+		 * 'aa' come from a three-point difference whose rounding the expansion multiplies by eta^2. At the mode, the
+		 * log density of the latent field and the data, and that of the approximation, are of the size of
+		 * n * log(prec), and their difference is the same in exact arithmetic.
+		 */
+		GMRFLib_idx_tp *idx_use = d_idx;
+
+		if (!idx_use) {
+			GMRFLib_idx_create(&idx_use);
+			for (int i = 0; i < Npred; i++) {
+				if (d[i]) {
+					GMRFLib_idx_add(&idx_use, i);
+				}
+			}
+		}
+		double *eta = (preopt ? Calloc(Npred, double) : NULL);
+
+		Memcpy(problem->sample, problem->mean_constr, n * sizeof(double));
+		GMRFLib_evaluate(problem);
+
+		double F = GMRFLib_newton_log_density(thread_id, problem->mean_constr, eta, b, c, d, loglFunc, loglFunc_arg, graph,
+						      Qfunc, Qfunc_arg, preopt, idx_use);
+
+		*logdens = F - problem->sub_logdens;
+		Free(eta);
+		if (idx_use != d_idx) {
+			GMRFLib_idx_free(idx_use);
+		}
+	} else if (mean == NULL) {
 		/*
 		 * Here we use the joint expression and take advantage of that we have already evaluated the log-likelihood in the mode.
 		 * 
