@@ -15,9 +15,9 @@ nothing here is meant to replace upstream R-INLA.
   (upstream `devel` when the reports were written, and the commit closest
   to the 26.11.21 release), ready to become an upstream pull request. `NNN`
   is the number of the report. The commit message says what was wrong and
-  what the fix does. `fix/124` and `fix/127` are the exceptions: single
-  commits on `fix/122` and `fix/126`, whose code they need (each pair
-  belongs in one pull request).
+  what the fix does. `fix/124`, `fix/127` and `fix/131` are the
+  exceptions: single commits on `fix/122`, `fix/126` and `fix/125`, whose
+  code they need (each pair belongs in one pull request).
 * **`fixes`**: b696fc7 plus
   * the fixes that the Julia implementation applies (cherry-picked from the
     topic branches, one commit each), and the documentation and licensing
@@ -34,8 +34,9 @@ nothing here is meant to replace upstream R-INLA.
   implementation has no counterpart (`fix/115`, the configurations'
   matrices), the fix changes results that are not bugs (`fix/081`, a
   replacement of the Gauss–Hermite rule for licensing reasons), it enables
-  an option with known problems (`fix/083`), or it changes only an example
-  of the documentation (`fix/109`). `fix/068` was on `fixes` until the
+  an option with known problems (`fix/083`), it changes only an example
+  of the documentation (`fix/109`), or only the lines that R keeps of the
+  program's logs (`fix/133`, `inla.collect.logfile()`). `fix/068` was on `fixes` until the
   Julia implementation's `inla_rerun` took the official stencil (a revert
   commit). Two are on `fixes` in part: `fix/057` (the loglogisticsurv
   label only) and `fix/030` (`inla.pc.ddof()` only; the program's pc.dof
@@ -142,6 +143,31 @@ nothing here is meant to replace upstream R-INLA.
   with `internal.opt = FALSE`, which skips the timing runs that evaluate a
   precision first, every `cgeneric` model aborted) changes no result
   either: in the machine code only those two functions differ.
+  `fix/131` takes all-Gaussian data's log posterior of the hyperparameters
+  at the mode, the log density of the latent field and the data there
+  (`fix/125`'s `GMRFLib_newton_log_density()`) minus the Gaussian
+  approximation's, instead of from the likelihood's expansion about 0,
+  whose terms cancel and whose constants come from a three-point
+  difference with a fixed step, as the Julia implementation does (with
+  `slm`'s documented "zero variance", e^25, the log marginal likelihood was
+  off by 43 to 4340). The two are equal in exact arithmetic, so elsewhere
+  the last digits change, and the θ optimiser carries them along its path:
+  of the 111 goldens of the Julia implementation's tests that change (fits
+  with Gaussian data, or computed from one), 89 move their posterior means
+  by at most 1e-4 sd and five more by at most 7.4e-4 sd. The others' shifts
+  come from their paths, from first evaluations of log π(θ | y) that differ
+  by 1e-8 to 1e-4, and are not corrections: the improper posteriors of
+  `compat_group_rw1_noconstr_iid_intercept` and `..._ar1_intercept` (an rw1
+  without its constraint next to an intercept, posterior sds of order 1e6,
+  improper by design) part at evaluations 3 and 5 and move their means by
+  48 and 23 sd; pc.ar's fit in `prior_gaps`, whose partial
+  autocorrelations sit at the PC prior's cusp at 0, where the Hessian has
+  no limit, parts at evaluation 5 and moves its log marginal likelihood by
+  1.5; M18's `latent_log1exp` (0.11), the fgn fits (`latent_fgn`,
+  `bru_fgn`: up to 0.017), the copies of `latent_copy` (0.012) and
+  inlabru's iterated fits move less. One shift is the fix's: intslope's
+  update in `control_update_wishart`, whose precision of 1e8 made the
+  expansion at 0 cancel, moves by 0.14 at its first evaluation.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
