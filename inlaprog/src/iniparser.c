@@ -472,14 +472,13 @@ char *iniparser_getline(FILE *fp)
 			}
 			return (buf);
 		}
-		buf[len] = c;
-		buf[len + 1] = '\0';
-		len++;
-
-		if (len >= len_buf) {
+		if (len + 2 > len_buf) {		       /* room for c and the terminating '\0' */
 			len_buf += BUFSIZ;
 			buf = Realloc(buf, len_buf, char);
 		}
+		buf[len] = c;
+		buf[len + 1] = '\0';
+		len++;
 	} while (1);
 
 	return buf;
