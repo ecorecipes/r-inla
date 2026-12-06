@@ -137,6 +137,11 @@ nothing here is meant to replace upstream R-INLA.
   line of `Model.ini` of `BUFSIZ` − 1 characters or more) changes no
   result: it stops the heap corruption that crashed `inla.run.many()`, and
   so INLAjoint's `predict()`, in about one run of three on macOS.
+  `fix/132` (`mfunc_cgeneric()` asserted that the names of the other
+  hyperparameters were set, which only `Qfunc_cgeneric()` did, so that
+  with `internal.opt = FALSE`, which skips the timing runs that evaluate a
+  precision first, every `cgeneric` model aborted) changes no result
+  either: in the machine code only those two functions differ.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
