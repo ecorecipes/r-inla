@@ -5190,9 +5190,12 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 				}
 				/*
 				 * prior density wrt theta. Include here the Jacobian from going from (precision0, precision1, rho), to theta = (log_precision0,
-				 * log_precision1, rho_intern). 
+				 * log_precision1, rho_intern). The Jacobian is part of the prior: when the prior is not evaluated (control.update's density,
+				 * or a joint prior, is the prior of theta), neither is the Jacobian.
 				 */
-				val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec) + log_jacobian;
+				if (evaluate_hyper_prior) {
+					val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec) + log_jacobian;
+				}
 			}
 		}
 			break;
@@ -5311,9 +5314,13 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 				}
 				/*
 				 * prior density wrt theta. Include here the Jacobian from going from (precision0, precision1,
-				 * rho), to theta = (log_precision0, log_precision1, rho_intern).
+				 * rho), to theta = (log_precision0, log_precision1, rho_intern). The Jacobian is part of the
+				 * prior: when the prior is not evaluated (control.update's density, or a joint prior, is the
+				 * prior of theta), neither is the Jacobian.
 				 */
-				val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec) + log_jacobian;
+				if (evaluate_hyper_prior) {
+					val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec) + log_jacobian;
+				}
 			}
 
 			Free(theta_vec);
