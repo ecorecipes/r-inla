@@ -20215,7 +20215,17 @@ int inla_parse_INLA(inla_tp *mb, dictionary *ini, int sec)
 	if (ISZERO(mb->ai_par->step_len)) {
 		double scale = GSL_DBL_EPSILON / 2.220446049e-16;
 
-		mb->ai_par->step_len = scale * (mb->ai_par->stencil == 5 ? 1.0e-4 : 5.0e-4);
+		/*
+		 * The five-point second difference multiplies the rounding of the log-likelihood's values by 16/(3 step^2), and the
+		 * values are rounded at the magnitude of the terms a likelihood adds: the negative binomial adds y eta and
+		 * -(y + size) log(1 + mu/size), each about y |eta|, whose sum has a curvature of about size. For counts in the
+		 * thousands a step of 1e-4 leaves its curvatures wrong by up to percents, differently at every expansion point, and
+		 * log pi(theta | y) varies by 1e-3 between evaluations at the same theta. With 1e-3 the rounding is 100 times
+		 * smaller. The truncation error, step^4 |f^(6)| / 90, is negligible for likelihoods whose shape in eta does not change
+		 * over 1e-3; for location families such as the t, about 0.17 (step/sd)^4 relative to the curvature, it is 2e-5 at a
+		 * residual sd of 0.01 (in the units of the predictor) and 2e-3 at 0.003, where step.len should be set smaller.
+		 */
+		mb->ai_par->step_len = scale * (mb->ai_par->stencil == 5 ? 1.0e-3 : 5.0e-4);
 	}
 
 	mb->ai_par->cutoff = iniparser_getdouble(ini, inla_string_join(secname, "CUTOFF"), mb->ai_par->cutoff);
