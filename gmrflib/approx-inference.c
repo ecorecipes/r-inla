@@ -5691,7 +5691,12 @@ int GMRFLib_ai_vb_correct_mean_preopt(int thread_id,
 	Memcpy(like_b_save, preopt->like_b[thread_id], preopt->Npred * sizeof(double));
 	Memcpy(like_c_save, preopt->like_c[thread_id], preopt->Npred * sizeof(double));
 
-	GMRFLib_tabulate_Qfunc_core(thread_id, &tabQ, graph, Qfunc, Qfunc_arg, NULL, 1);
+	// Q is not tabulated (force = 0 keeps GMRFLib_preopt_Qfunc), as it reads the likelihood's curvatures that
+	// GMRFLib_preopt_update() sets in each iteration below, the expected ones, so that MM, when it is updated
+	// ('hessian.update', and when the steps grow), is the Hessian of the correction's objective. tabulated, MM stays
+	// the precision of the Gaussian approximation, at the curvatures of the mode: for a log link those are
+	// exp(-var/2) times the expected ones, and where the predictor's variance is large the steps overshoot by as much.
+	GMRFLib_tabulate_Qfunc_core(thread_id, &tabQ, graph, Qfunc, Qfunc_arg, NULL, 0);
 	GMRFLib_tabulate_Qfunc_core(thread_id, &prior, preopt->latent_graph, GMRFLib_preopt_Qfunc_prior, Qfunc_arg, NULL, 1);
 	gsl_matrix_set_zero(QM);
 
