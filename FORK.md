@@ -36,7 +36,13 @@ nothing here is meant to replace upstream R-INLA.
   replacement of the Gauss–Hermite rule for licensing reasons), it enables
   an option with known problems (`fix/083`), it changes only an example
   of the documentation (`fix/109`), or only the lines that R keeps of the
-  program's logs (`fix/133`, `inla.collect.logfile()`). `fix/068` was on `fixes` until the
+  program's logs (`fix/133`, `inla.collect.logfile()`). For the Julia
+  implementation's cycle after its 0.2.0, each with a specification first:
+  `fix/135` (2diid's IDs, which no fit uses), `fix/136` (the likelihoods'
+  curvature step), `fix/137` (the VB correction's Hessian), `fix/138`
+  (compact CPOs whose leave-one-out density the regularisation shapes; the
+  branch is to follow) and `fix/139` (an unconverged VB correction kept).
+  `fix/068` was on `fixes` until the
   Julia implementation's `inla_rerun` took the official stencil (a revert
   commit). Two are on `fixes` in part: `fix/057` (the loglogisticsurv
   label only) and `fix/030` (`inla.pc.ddof()` only; the program's pc.dof
