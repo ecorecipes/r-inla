@@ -1023,13 +1023,16 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			}
 		}
 
-		double err = 0.0;
+		double err = 0.0, xmax = 0.0;
 
 #pragma omp simd reduction(+: err)
 		for (int i = 0; i < n; i++) {
 			err += SQR((lproblem)->mean_constr[i] - mode[i]);
 		}
 		err = sqrt(err / n);
+		for (int i = 0; i < n; i++) {
+			xmax = DMAX(xmax, ABS(mode[i]));
+		}
 
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
@@ -1037,15 +1040,18 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		}
 
 		if (iter > 0) {
-			if ((float) err == (float) err_previous) {
-				// we're down to some rounding error and cannot get any further. this weird situation has happend. 
-				// flag_cycle_behaviour = 1;
+			/*
+			 * we're down to the rounding error and cannot get any further: steps below 1e-7 (1 + max|x|) that no longer
+			 * shrink (r >= 1), or that shrink so slowly that what remains to their limit, about err r / (1 - r), is below
+			 * that too. the mode is then found to the arithmetic. a 'tolerance.step' below this floor, as inla.rerun()'s
+			 * 1e-10 for a field of a few thousand nodes, is never reached, and the jumps of the rounding error would end
+			 * the iterations below as diverging, and the trust region's damped approximation be kept instead.
+			 */
+			double level = 1e-7 * (1.0 + xmax), r = err / err_previous;
 
-				// I'll disable this for now. It is better to just run out of iterations. [Apr'22]
-				flag_cycle_behaviour = 0;
-			}
-
-			if (!floored && err > 4.0 * err_previous) {
+			if (!floored && err < level && r > 0.5 && (r >= 1.0 || err * r < level * (1.0 - r))) {
+				flag_cycle_behaviour = 1;
+			} else if (!floored && err > 4.0 * err_previous) {
 				iter += itmax;		       /* so we can restart... */
 			}
 		}
