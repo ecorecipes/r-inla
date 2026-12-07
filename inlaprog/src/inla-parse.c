@@ -18118,6 +18118,16 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 		inla_2diid_arg_tp *arg = NULL;
 
 		mb->f_N[mb->nf] = 2 * mb->f_n[mb->nf];
+		if (mb->f_locations[mb->nf]) {
+			/*
+			 * the model has 2n nodes, and the output writes a location for each: the second component of unit i has
+			 * the unit's location too
+			 */
+			mb->f_locations[mb->nf] = Realloc(mb->f_locations[mb->nf], mb->f_N[mb->nf], double);
+			for (int i = 0; i < mb->f_n[mb->nf]; i++) {
+				mb->f_locations[mb->nf][mb->f_n[mb->nf] + i] = mb->f_locations[mb->nf][i];
+			}
+		}
 		arg = Calloc(1, inla_2diid_arg_tp);
 		arg->n = mb->f_n[mb->nf];
 		arg->log_prec0 = log_prec0;
