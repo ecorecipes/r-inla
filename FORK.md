@@ -168,6 +168,17 @@ nothing here is meant to replace upstream R-INLA.
   inlabru's iterated fits move less. One shift is the fix's: intslope's
   update in `control_update_wishart`, whose precision of 1e8 made the
   expansion at 0 cancel, moves by 0.14 at its first evaluation.
+  `fix/134` stops the Newton iterations for the latent mode at their
+  rounding floor, where steps below 1e-7 (1 + max|x|) no longer shrink (or
+  shrink so slowly that what remains is below that too), as the Julia
+  implementation's exact numerics do; the rule's constants are theirs. A
+  `tolerance.step` below the floor, as `inla.rerun()`'s 1e-10 for a field
+  of a few thousand nodes or an INLAjoint model, ended the iterations as
+  diverging and kept the trust region's damped approximation (on the
+  American robins' Christmas Bird Counts with three SPDE fields, log
+  π(θ | y) −73,520 at the mode for −33,408, and a rerun that did not end in
+  20 minutes; it now takes 42 s). Iterations that reach their tolerance
+  stop where they did, so no golden changes.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
