@@ -5829,8 +5829,23 @@ int GMRFLib_ai_vb_correct_mean_preopt(int thread_id,
 			}
 		}
 
-		if (iter == niter) {
-			// no covergence after 'niter' iterations, then we skip it
+		if (iter == niter - 1 && !(err_dx < 0.01 || flag_cyclic)) {
+			// no covergence after 'niter' iterations, then we skip it. (the test was 'iter == niter', which the loop never
+			// reaches, as it breaks at 'iter == niter - 1' above: the last iterate was kept, converged or not.)
+#pragma omp critical (Name_1169f76e685daed4d69fb5a745f9e95b4f5f633b)
+			{
+				FILE *fps[] = { stderr, (fp != stderr ? fp : NULL) };
+				for (int k = 0; k < (int) (sizeof(fps) / sizeof(FILE *)); k++) {
+					FILE *fpp = fps[k];
+
+					if (!fpp)
+						continue;
+					fprintf(fpp,
+						"\n\n\t***[%1d] thread_num[%1d] warning *** no convergence in %1d iterations, 'vb.correction' is aborted\n",
+						thread_id, omp_get_thread_num(), niter);
+					fprintf(fpp, "\t*** Please (re-)consider your model, priors, confounding, etc.\n");
+				}
+			}
 			emergency = 1;
 		}
 
