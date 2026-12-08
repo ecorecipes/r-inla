@@ -36,11 +36,7 @@ nothing here is meant to replace upstream R-INLA.
   replacement of the Gauss–Hermite rule for licensing reasons), it enables
   an option with known problems (`fix/083`), it changes only an example
   of the documentation (`fix/109`), or only the lines that R keeps of the
-  program's logs (`fix/133`, `inla.collect.logfile()`). For the Julia
-  implementation's cycle after its 0.2.0, each with a specification first:
-  `fix/137` (the VB correction's Hessian), `fix/138` (compact CPOs whose
-  leave-one-out density the regularisation shapes; the branch is to
-  follow) and `fix/139` (an unconverged VB correction kept).
+  program's logs (`fix/133`, `inla.collect.logfile()`).
   `fix/068` was on `fixes` until the
   Julia implementation's `inla_rerun` took the official stencil (a revert
   commit). Two are on `fixes` in part: `fix/057` (the loglogisticsurv
@@ -218,21 +214,52 @@ nothing here is meant to replace upstream R-INLA.
   stopped, by 8.0e-4 and 2.7e-6. `fix/135` gives the 2diid model's second
   components the units' IDs, which `summary.random` read past the end of
   the locations; no fit changes.
+  `fix/137` forms the VB correction of the means' Newton matrix, where it
+  is updated (in the first `hessian.update` iterations, and where the
+  steps grow), from the precision at that iteration's expected curvatures,
+  the Hessian of the correction's objective, as the Julia implementation's
+  exact numerics do in every iteration; it stayed the Gaussian
+  approximation's precision at the mode, whose curvatures are, for a log
+  link, exp(-v/2) times the expected ones, so that where the predictors'
+  variances v are large the steps overshot, and the correction diverged
+  or stopped at a wrong point (an integrated species distribution model:
+  abandoned at 18 of 35 configurations, now made at all of them).
+  `fix/139` drops a correction that has not converged in `iter.max`
+  iterations, with a warning, where its test was never reached and the
+  last iterate was kept. Every fit with a VB correction changes, after
+  its θ stage, which does not: 542 fits in 388 of the Julia
+  implementation's tests' goldens, by a median of 1.7e-5 sd in their
+  latent means, the largest 0.013 sd for egp with a negative tail (whose
+  correction was abandoned at five configurations and kept unconverged at
+  three) and 0.012 sd for the gamma with an inverse link (one kept
+  unconverged), and 0.07 sd where `compat_vb_options`' fit with
+  `iter.max = 2` now drops its unconverged corrections. `fix/138` flags a
+  compact CPO as a failure where the regularisation shapes its
+  leave-one-out density (more than 1% of the density's mass where the
+  regularisation is active or rises into it, or more than 2% of the
+  Gaussian approximation without the observation cut off) and that
+  approximation's CPO, GCPO's singleton groups', differs by more than 5%;
+  the values are unchanged, and `inla.cpo()` (`fix/095`) refits them. In
+  the goldens it adds 1,273 flags in 81 fits, and removes none.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
   implementation evaluates the skew-normal exactly where R-INLA uses its
   spline tables and `sn::qsn()`'s solvers.
 
-  `fixes` also has three follow-ups of topic branches that were amended
+  `fixes` also has four follow-ups of topic branches that were amended
   since (the rank deficiency of a grouped `rw2diid` for `fix/036`,
   `fix/095`'s manual CPO in compact mode, which replaced its first
-  version's switch to classic mode, and `fix/003`'s lower bound of the
+  version's switch to classic mode, `fix/003`'s lower bound of the
   tweedie series, which its first version still searched downwards from
   max(10, j*), above the largest term, so that for small y, p below about
   1.55 and a large phi it stopped at j = 5 and left out the terms j = 1..4:
   a log-density of -33.78 at y = 0.00023, mu = 0.55, p = 1.544, phi = 1.88,
-  where it is 0.48), and, among the hrue/r-inla#130 items,
+  where it is 0.48, and `fix/074`'s guard where no value of a leave-one-out
+  density is finite: with the NaN values dropped, where every value is NaN,
+  the search from the right wrote a byte before its work array, found with
+  Guard Malloc after the build with `fix/138` crashed in 4 of 40 runs of an
+  improper rw1 model; no result changes), and, among the hrue/r-inla#130 items,
   the mode of a transformed marginal (item 15: `COMPUTE_MODE` took the
   vertex of a parabola through three quadrature points, 0.565 for the mode
   of exp(N(0, 1)) against exp(−1); the fix maximises the transformed
