@@ -2333,7 +2333,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				GMRFLib_density_tp *cpodens = NULL;
 
 				if (cpo) {
-					GMRFLib_compute_cpodens(thread_id, &cpodens, lpred[i][dens_count], i, d[i], loglFunc, loglFunc_arg, ai_par);
+					double cpo_check = NAN;
+
+					GMRFLib_compute_cpodens(thread_id, &cpodens, &cpo_check, lpred[i][dens_count], i, d[i], loglFunc,
+								loglFunc_arg, ai_par);
 					if (cpodens_moments) {
 						if (cpodens) {
 							cpodens_moments[3 * i + 0] = cpodens->user_mean;
@@ -2351,6 +2354,11 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 												   cpodens, d[i], loglFunc,
 												   loglFunc_arg, lpred_mean);
 					if (cpodens && GMRFLib_getbit(cpodens->flags, DENSITY_FLAGS_FAILURE)) {
+						failure_theta[i][dens_count] = 1.0;
+					}
+					// where the regularisation shapes the density, a second opinion that differs by more than 5%
+					// flags the CPO (GMRFLib_compute_cpodens)
+					if (!ISNAN(cpo_check) && ABS(log(cpo_check / cpo_theta[i][dens_count])) > 0.05) {
 						failure_theta[i][dens_count] = 1.0;
 					}
 					GMRFLib_free_density(cpodens);
@@ -5001,9 +5009,74 @@ GMRFLib_gcpo_elm_tp **GMRFLib_gcpo(int thread_id, GMRFLib_ai_store_tp *ai_store_
 
 #pragma GCC diagnostic pop
 
-int GMRFLib_compute_cpodens(int thread_id, GMRFLib_density_tp **cpo_density, GMRFLib_density_tp *density,
+static double GMRFLib_cpodens_shaped(double *xp, double *ld, double *logcor, double log_cor_max, int np, double *lo, double *hi)
+{
+	/*
+	 * The share of the density's mass (trapezoidal) where the regularisation is active, c exp(-L) > 0.01 (more than 2% off
+	 * the division by the likelihood), and in the runs of the grid rising into such points; and in [lo, hi] the range where
+	 * it does not cut the density off (c exp(-L) <= 1), to halfway to the next points, or the grid's ends.
+	 */
+	char *active = Calloc(np, char), *shaped = Calloc(np, char);
+	double top = -INFINITY, total = 0.0, part = 0.0;
+	int i1 = -1, i2 = -1;
+
+	for (int i = 0; i < np; i++) {
+		active[i] = shaped[i] = (log_cor_max - logcor[i] > log(0.01));
+	}
+	for (int a = 0; a < np; a++) {
+		if (!active[a]) {
+			continue;
+		}
+		for (int i = a - 1; i > 0 && !active[i] && isfinite(ld[i]) && isfinite(ld[i - 1]) && ld[i] > ld[i - 1]; i--) {
+			shaped[i] = 1;
+		}
+		for (int i = a + 1; i < np - 1 && !active[i] && isfinite(ld[i]) && isfinite(ld[i + 1]) && ld[i] > ld[i + 1]; i++) {
+			shaped[i] = 1;
+		}
+	}
+	for (int i = 0; i < np; i++) {
+		if (isfinite(ld[i])) {
+			top = DMAX(top, ld[i]);
+		}
+		if (logcor[i] >= log_cor_max) {
+			if (i1 < 0) {
+				i1 = i;
+			}
+			i2 = i;
+		}
+	}
+	for (int i = 0; i < np; i++) {
+		if (!isfinite(ld[i])) {
+			continue;
+		}
+		double mass = (xp[IMIN(i + 1, np - 1)] - xp[IMAX(i - 1, 0)]) / 2.0 * exp(ld[i] - top);
+		total += mass;
+		if (shaped[i]) {
+			part += mass;
+		}
+	}
+	if (i1 < 0) {
+		i1 = 0;
+		i2 = np - 1;
+	}
+	*lo = (i1 > 0 ? (xp[i1] + xp[i1 - 1]) / 2.0 : xp[0]);
+	*hi = (i2 < np - 1 ? (xp[i2] + xp[i2 + 1]) / 2.0 : xp[np - 1]);
+	Free(active);
+	Free(shaped);
+
+	return (total > 0.0 ? part / total : 0.0);
+}
+
+int GMRFLib_compute_cpodens(int thread_id, GMRFLib_density_tp **cpo_density, double *cpo_check, GMRFLib_density_tp *density,
 			    int idx, double d, GMRFLib_logl_tp *loglFunc, void *loglFunc_arg, GMRFLib_ai_param_tp *ai_par)
 {
+	/*
+	 * cpo_check: where the regularisation shapes the density (see below), the CPO by the Gaussian approximation without the
+	 * observation, against which the caller checks the density's CPO; NAN elsewhere.
+	 */
+	if (cpo_check) {
+		*cpo_check = NAN;
+	}
 	if (!d) {
 		*cpo_density = NULL;
 		return GMRFLib_SUCCESS;
@@ -5059,6 +5132,53 @@ int GMRFLib_compute_cpodens(int thread_id, GMRFLib_density_tp **cpo_density, GMR
 #pragma omp simd
 		for (int i = 0; i < np; i++) {
 			ld[i] += logcor[i] - 2.0 * GMRFLib_log_apbex(cor_max, logcor[i]);
+		}
+
+		if (cpo_check) {
+			/*
+			 * The regularisation keeps the quotient bounded, ld - L where the likelihood is above c = cor_max and ld + L
+			 * - 2 log c below it, where it turns the quotient's growth down. Where the likelihood falls off faster than the
+			 * marginal (Poisson-type counts in their predictive tails) the density is then a bump in the likelihood's
+			 * tail, far from where the predictor lies without the observation, and the CPO far too small; where the
+			 * predictor without the observation is much wider than with it, the regularisation cuts its tails off, and
+			 * the CPO is too large. The ends of the grid, which GMRFLib_ai_correct_cpodens() checks, show neither. Where
+			 * more than 1% of the density's mass lies where the regularisation is active (or rises into it), or it cuts
+			 * off more than 2% of the Gaussian approximation without the observation, that approximation gives a second
+			 * opinion, the CPO as GCPO's singleton groups compute it, which the caller compares.
+			 */
+			double lo = 0.0, hi = 0.0;
+			double share = GMRFLib_cpodens_shaped(xp, ld, logcor, log(cor_max), np, &lo, &hi);
+			double m = density->std_mean, s = density->std_stdev, aa = 0.0, bb = 0.0, cc = 0.0, cmin = DBL_EPSILON;
+
+			GMRFLib_2order_approx(thread_id, &cache_idx, &aa, &bb, &cc, NULL, d, m, idx, NULL, loglFunc, loglFunc_arg,
+					      &(ai_par->step_len), &(ai_par->stencil), &cmin);
+			double q = 1.0 - SQR(s) * cc;
+			if (q > 0.0) {
+				double s2 = SQR(s) / q;
+				double mu = m + s2 * (cc * m - bb);
+				double z_mu = (mu - m) / s, z_sd = sqrt(s2) / s;
+				double cut = gsl_cdf_ugaussian_P((lo - z_mu) / z_sd) + gsl_cdf_ugaussian_Q((hi - z_mu) / z_sd);
+
+				if (share > 0.01 || cut > 0.02) {
+					int ng = GMRFLib_INT_GHQ_POINTS;
+					double *xx = NULL, *weights = NULL;
+					aligned_double xg[GMRFLib_INT_GHQ_ALLOC_LEN], llg[GMRFLib_INT_GHQ_ALLOC_LEN];
+
+					GMRFLib_ghq(&xx, &weights, ng);
+					double lp_prec = 1.0 / s2, loc_prec = lp_prec + cc;
+					double loc_sd = 1.0 / sqrt(loc_prec), loc_mean = (lp_prec * mu + bb) / loc_prec;
+					for (int i = 0; i < ng; i++) {
+						xg[i] = loc_mean + loc_sd * xx[i];
+					}
+					loglFunc(thread_id, &cache_idx, llg, xg, ng, idx, NULL, NULL, loglFunc_arg);
+					double val = 0.0;
+					for (int i = 0; i < ng; i++) {
+						double w = -0.5 * lp_prec * SQR(xg[i] - mu) + 0.5 * SQR(xx[i]) + log(weights[i]);
+						val += exp(d * llg[i] + w);
+					}
+					*cpo_check = val * sqrt(lp_prec / loc_prec);
+				}
+			}
 		}
 		int npp = np;
 
