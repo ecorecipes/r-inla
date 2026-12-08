@@ -38,10 +38,9 @@ nothing here is meant to replace upstream R-INLA.
   of the documentation (`fix/109`), or only the lines that R keeps of the
   program's logs (`fix/133`, `inla.collect.logfile()`). For the Julia
   implementation's cycle after its 0.2.0, each with a specification first:
-  `fix/135` (2diid's IDs, which no fit uses), `fix/136` (the likelihoods'
-  curvature step), `fix/137` (the VB correction's Hessian), `fix/138`
-  (compact CPOs whose leave-one-out density the regularisation shapes; the
-  branch is to follow) and `fix/139` (an unconverged VB correction kept).
+  `fix/137` (the VB correction's Hessian), `fix/138` (compact CPOs whose
+  leave-one-out density the regularisation shapes; the branch is to
+  follow) and `fix/139` (an unconverged VB correction kept).
   `fix/068` was on `fixes` until the
   Julia implementation's `inla_rerun` took the official stencil (a revert
   commit). Two are on `fixes` in part: `fix/057` (the loglogisticsurv
@@ -185,6 +184,40 @@ nothing here is meant to replace upstream R-INLA.
   π(θ | y) −73,520 at the mode for −33,408, and a rerun that did not end in
   20 minutes; it now takes 42 s). Iterations that reach their tolerance
   stop where they did, so no golden changes.
+  `fix/136` takes the likelihoods' curvatures by five-point differences
+  with a step of 1e-3 instead of 1e-4 (`step.len`'s default; the
+  seven-point stencil keeps 5e-4), as the Julia implementation's
+  R-INLA-compatible mode then does. The second difference multiplies the
+  rounding of the log-likelihood's values by 16/(3 h²), and those values
+  are rounded at the magnitude of the terms a likelihood adds, about
+  y |η| for the negative binomial: for counts in the thousands log
+  π(θ | y) varied by 1e-3 between evaluations at the same θ, and the θ
+  search stopped short (3000 counts at fixed θ: the log marginal
+  likelihood's spread over six starts 1e-9 from the mode is 3.2e-5, where
+  it was 4.7e-3; the American robins' Christmas Bird Counts, to 69,519:
+  0.09 below their mode in log posterior, where they were 0.33 below). The
+  truncation error, about 0.17 (h/σ)⁴ of the curvature for a t likelihood
+  with residual sd σ in the units of the predictor, is 2e-5 at σ = 0.01
+  and 2e-3 at 0.003, where `step.len` should be set smaller. Gaussian data
+  take a step of 1 and do not change; every other fit does. Of the 397
+  goldens of the Julia implementation's tests that change, most move by
+  the noise removed (medians of 1.6e-6 in the log marginal likelihood,
+  1.8e-6 in θ̂ and 5e-7 sd in the means). Path-sensitive fits move more,
+  from first evaluations of log π(θ | y) that differ by 1e-9 to 1e-6 and
+  paths that part at evaluations 2 to 5, and their shifts are not
+  corrections: INLAjoint's `joint_multi` (0.16 in the log marginal
+  likelihood, 0.019 in θ̂), `joint_cv_cs` (0.031; its association
+  copies' bimodal marginals move by up to 17 sd) and `joint_sre_weibull`
+  (0.027, 0.037), a skew-normal with a vanishing iid effect of precision
+  2e4 (0.43, 0.0086), egp (0.10), `family_iidlogitbeta_loga` and
+  `family_weibullsurv_cure` (0.03), and ten more by 1.2e-3 to 0.012. The
+  zero- and one-inflated "S" families start at a degenerate θ, where the
+  latent mode sits at a logit of −17 and log π(θ | y) moves by up to 1.9
+  with any change of the step; they end within 2.6e-3. Where the
+  skew-normal and egp stop now, log π(θ | y) is higher than where they
+  stopped, by 8.0e-4 and 2.7e-6. `fix/135` gives the 2diid model's second
+  components the units' IDs, which `summary.random` read past the end of
+  the locations; no fit changes.
   `fix/098` (the log
   densities of skew-corrected draws) and `fix/099` (`inla.1djmarginal()`) are on
   `fixes` although the two agree only up to their approximations: the Julia
