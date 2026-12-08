@@ -7537,6 +7537,12 @@ int GMRFLib_ai_correct_cpodens(double *logdens, double *x, int *n, GMRFLib_ai_pa
 		}
 	}
 	*n = j;
+	if (*n == 0) {
+		// no point is finite: there is no density (below, the search from the right would end at idx = -1 and write
+		// before 'code')
+		Free(code);
+		return GMRFLib_SUCCESS;
+	}
 
 	idx = *n;
 	do {
