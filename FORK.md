@@ -199,8 +199,8 @@ nothing here is meant to replace upstream R-INLA.
   truncation error, about 0.17 (h/σ)⁴ of the curvature for a t likelihood
   with residual sd σ in the units of the predictor, is 2e-5 at σ = 0.01
   and 2e-3 at 0.003, where `step.len` should be set smaller. Gaussian data
-  take a step of 1 and do not change; every other fit does. Of the 397
-  goldens of the Julia implementation's tests that change, most move by
+  take a step of 1 and do not change; every other fit does. Of the 393
+  goldens of the Julia implementation's tests that it changes, most move by
   the noise removed (medians of 1.6e-6 in the log marginal likelihood,
   1.8e-6 in θ̂ and 5e-7 sd in the means). Path-sensitive fits move more,
   from first evaluations of log π(θ | y) that differ by 1e-9 to 1e-6 and
